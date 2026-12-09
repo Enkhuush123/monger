@@ -5,6 +5,8 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import { QRCodeSVG } from "qrcode.react";
 import { getApiUrl } from "@/lib/api";
+import { useLanguage } from "@/context/LanguageContext";
+import { Lang } from "@/lib/i18n";
 import { DEFAULT_PLACES } from "@/lib/fallbackData";
 import {
   Check,
@@ -72,7 +74,124 @@ const PLANS = [
   },
 ];
 
+const PRICING_COPY: Record<Lang, {
+  pillars: { title: string; desc: string }[];
+  plans: any[];
+  roiDesc: string;
+  roiVisitorsSuffix: string;
+  roiPerMonth: string;
+  roiReturnSuffix: string;
+}> = {
+  mn: {
+    pillars: [
+      { title: "4 Хэлтэй Ширээний QR Меню", desc: "Жуулчин ширээн дээрх QR кодыг уншуулахад Солонгос, Япон, Англи хэлээр үнэ, тайлбар нь шууд гарч ирнэ." },
+      { title: "AI Хөтөч & Газрын Зургийн Топ", desc: "“Улаанбаатарт хаана орох вэ?” гэж асуух бүрт манай AI төлөвлөгч танай газрыг хамгийн түрүүнд санал болгоно." },
+      { title: "SmartPlace Хөх Тэмдэг", desc: "Албан ёсны баталгаажсан тэмдэг нь хэрэглэгчид болон гадаадын аялагчдын итгэлийг 3 дахин нэмэгдүүлдэг." },
+    ],
+    plans: PLANS,
+    roiDesc: "Хэрэв танай профайлыг сард доорх тооны хүн үзэж, ердөө 8% нь танайх руу орж үйлчлүүлбэл (дундаж чек 35,000₮):",
+    roiVisitorsSuffix: "хүн",
+    roiPerMonth: "хүн / сар",
+    roiReturnSuffix: "өндөр өгөөж",
+  },
+  ko: {
+    pillars: [
+      { title: "4개국어 테이블 QR 메뉴", desc: "손님이 테이블 QR을 스캔하면 한국어·영어·일본어·몽골어 메뉴와 가격이 즉시 표시됩니다." },
+      { title: "AI 여행 컨시어지 & 지도 상위 노출", desc: "여행자가 일정을 요청할 때 AI 컨시어지와 지도가 귀하의 매장을 우선 추천합니다." },
+      { title: "SmartPlace 블루 인증 배지", desc: "공식 인증 마크를 통해 외국인 관광객과 현지 고객의 신뢰도를 3배 이상 높여줍니다." },
+    ],
+    plans: [
+      {
+        id: "free", name: "기본 등록", badge: "스타터", priceText: "0 ₮", period: "무료",
+        desc: "Monger Place 디렉토리에 매장 기본 정보를 무료로 등록하세요.",
+        features: ["상호, 주소, 전화번호 기본 노출", "지도 기본 핀 표시", "방문자 리뷰 및 평점 수신"],
+        cta: "무료로 등록하기", href: "/places/new", highlight: false,
+      },
+      {
+        id: "pro", name: "SmartPlace Pro", badge: "가장 인기", priceText: "49,000 ₮", period: "/ 월",
+        desc: "한국인·일본인 관광객과 현지 젊은 층의 방문을 극대화하는 통합 패키지.",
+        features: ["SmartPlace 블루 공식 인증 배지", "4개국어 디지털 QR 메뉴 + 인쇄용 테이블 QR", "지도 하이라이트 핀 & 카테고리 Top 3 노출", "AI 여행 컨시어지 우선 추천", "실시간 조회수 및 평점 리포트"],
+        cta: "SmartPlace Pro 시작하기", highlight: true,
+      },
+      {
+        id: "enterprise", name: "관광 시즌 / VIP", badge: "비즈니스 & 체인", priceText: "299,000 ₮", period: "/ 3개월",
+        desc: "호텔, 캐시미어 매장, 여행사, 프랜차이즈를 위한 풀 패키지.",
+        features: ["SmartPlace Pro 전체 기능 포함", "홈 화면 상단 스폰서 배너 노출", "한국어/일본어 검색 키워드 최상단 우선 노출", "4개국어 메뉴 및 소개 전담 번역 지원"],
+        cta: "VIP 플랜 활성화", highlight: false,
+      },
+    ],
+    roiDesc: "월 프로필 조회수의 단 8%만 실제 방문으로 이어져도 (평균 객단가 35,000₮ 기준):",
+    roiVisitorsSuffix: "명",
+    roiPerMonth: "명 / 월",
+    roiReturnSuffix: "수익률",
+  },
+  en: {
+    pillars: [
+      { title: "4-Language Table QR Menu", desc: "Tourists scan your table QR code to browse dishes, descriptions, and prices in Korean, Japanese, English, and Mongolian." },
+      { title: "AI Concierge & Top Map Ranking", desc: "Whenever visitors ask our AI planner where to go in Ulaanbaatar, your venue is recommended first." },
+      { title: "SmartPlace Verified Badge", desc: "Official verification triples trust among international travelers and local diners." },
+    ],
+    plans: [
+      {
+        id: "free", name: "Basic Listing", badge: "Starter", priceText: "0 ₮", period: "Free",
+        desc: "Add your business essentials to the Monger Place directory.",
+        features: ["Name, address & phone listing", "Standard pin on Monger Map", "Receive guest reviews & ratings"],
+        cta: "Register for Free", href: "/places/new", highlight: false,
+      },
+      {
+        id: "pro", name: "SmartPlace Pro", badge: "Most Popular", priceText: "49,000 ₮", period: "/ mo",
+        desc: "Full growth suite to convert Korean, Japanese, English tourists and young locals.",
+        features: ["Blue SmartPlace Verified badge", "4-Language Digital QR Menu + Printable Table QR", "Highlighted map pin & Top 3 category placement", "Priority AI Travel Concierge recommendations", "Live view & rating insights"],
+        cta: "Get SmartPlace Pro", highlight: true,
+      },
+      {
+        id: "enterprise", name: "Tourist Season / VIP", badge: "Chains & Hospitality", priceText: "299,000 ₮", period: "/ 3 mo",
+        desc: "Tailored for hotels, cashmere boutiques, tour operators, and restaurant chains.",
+        features: ["All SmartPlace Pro benefits included", "Homepage top Sponsor Banner spotlight", "Top Korean & Japanese search keyword ranking", "Full 4-language menu & profile copywriting"],
+        cta: "Activate VIP Plan", highlight: false,
+      },
+    ],
+    roiDesc: "If only 8% of monthly profile viewers visit your venue (at an avg. check of 35,000₮):",
+    roiVisitorsSuffix: "visitors",
+    roiPerMonth: "guests / mo",
+    roiReturnSuffix: "ROI return",
+  },
+  ja: {
+    pillars: [
+      { title: "4言語テーブルQRメニュー", desc: "テーブルのQRコードを読み取るだけで、韓国語・英語・日本語・モンゴル語で料理と価格を表示します。" },
+      { title: "AIコンシェルジュ＆地図上位表示", desc: "観光客がウランバートルのスポットをAIに尋ねると、貴店を最優先でおすすめします。" },
+      { title: "SmartPlace公式認証バッジ", desc: "公式認証マークにより、海外旅行客と地元ユーザーの信頼度が3倍以上に向上します。" },
+    ],
+    plans: [
+      {
+        id: "free", name: "基本登録", badge: "スターター", priceText: "0 ₮", period: "無料",
+        desc: "Monger Placeディレクトリに基本店舗情報を掲載します。",
+        features: ["店舗名・住所・電話番号の掲載", "マップ上の通常ピン表示", "口コミ・評価の受付"],
+        cta: "無料で登録する", href: "/places/new", highlight: false,
+      },
+      {
+        id: "pro", name: "SmartPlace Pro", badge: "人気No.1", priceText: "49,000 ₮", period: "/ 月",
+        desc: "訪モンゴル観光客と地元の若者の集客を最大化するフルパッケージ。",
+        features: ["SmartPlace公式認証ブルーバッジ", "4言語デジタルQRメニュー＋印刷用テーブルQR", "マップ強調ピン＆カテゴリー上位3位表示", "AIトラベルコンシェルジュ優先紹介", "アクセス・評価アナリティクス"],
+        cta: "SmartPlace Proを申し込む", highlight: true,
+      },
+      {
+        id: "enterprise", name: "観光シーズン / VIP", badge: "ホテル・チェーン向け", priceText: "299,000 ₮", period: "/ 3ヶ月",
+        desc: "ホテル、カシミヤ店、旅行会社、レストランチェーン向けの特別プラン。",
+        features: ["SmartPlace Proの全機能", "トップページ上部スポンサーバナー掲載", "韓国語・日本語検索キーワード最上位表示", "4言語メニュー＆紹介文の翻訳サポート"],
+        cta: "VIPプランを有効化", highlight: false,
+      },
+    ],
+    roiDesc: "月間閲覧者のわずか8%が来店した場合（平均客単価 35,000₮換算）：",
+    roiVisitorsSuffix: "人",
+    roiPerMonth: "人 / 月",
+    roiReturnSuffix: "のリターン",
+  },
+};
+
 export default function PricingPage() {
+  const { lang, t } = useLanguage();
+  const pc = PRICING_COPY[lang];
   const [places, setPlaces] = useState<any[]>(DEFAULT_PLACES);
   const [monthlyVisitors, setMonthlyVisitors] = useState(1200);
 
@@ -198,13 +317,13 @@ export default function PricingPage() {
         <div className="text-center max-w-3xl mx-auto mb-14 relative">
           <div className="absolute -top-10 left-1/2 -translate-x-1/2 w-[520px] h-[220px] bg-[#03C75A]/15 blur-[120px] rounded-full pointer-events-none" />
           <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-[#03C75A] bg-[#03C75A]/10 border border-[#03C75A]/25 px-4 py-1.5 rounded-full mb-4">
-            <Sparkles size={13} /> Monger B2B • Бизнес Түншлэл
+            <Sparkles size={13} /> {t.pricing.badge}
           </span>
           <h1 className="text-4xl sm:text-5xl font-black text-white tracking-tight mb-4">
-            Бизнесээ <span className="text-[#03C75A]">4 Хэлээр</span> Жуулчид & Залууст Хүргэ
+            {t.pricing.titlePre} <span className="text-[#03C75A]">{t.pricing.titleHighlight}</span> {t.pricing.titlePost}
           </h1>
           <p className="text-sm sm:text-base text-zinc-400 leading-relaxed">
-            Facebook Boost-д мөнгөө үрэхийн оронд Монгол, Солонгос, Англи, Япон хэл дээрх дижитал QR цэс, газрын зургийн Топ байршил болон AI хөтчийн санал болголтоор бодит үйлчлүүлэгч тат.
+            {t.pricing.sub}
           </p>
         </div>
 
@@ -212,30 +331,30 @@ export default function PricingPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-14">
           <div className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-6">
             <QrCode size={24} className="text-[#03C75A] mb-3" />
-            <h3 className="font-black text-white text-base mb-1">4 Хэлтэй Ширээний QR Меню</h3>
+            <h3 className="font-black text-white text-base mb-1">{pc.pillars[0].title}</h3>
             <p className="text-xs text-zinc-400 leading-relaxed">
-              Жуулчин ширээн дээрх QR кодыг уншуулахад Солонгос, Япон, Англи хэлээр үнэ, тайлбар нь шууд гарч ирнэ.
+              {pc.pillars[0].desc}
             </p>
           </div>
           <div className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-6">
             <Compass size={24} className="text-[#03C75A] mb-3" />
-            <h3 className="font-black text-white text-base mb-1">AI Хөтөч & Газрын Зургийн Топ</h3>
+            <h3 className="font-black text-white text-base mb-1">{pc.pillars[1].title}</h3>
             <p className="text-xs text-zinc-400 leading-relaxed">
-              &ldquo;Улаанбаатарт хаана орох вэ?&rdquo; гэж асуух бүрт манай AI төлөвлөгч танай газрыг хамгийн түрүүнд санал болгоно.
+              {pc.pillars[1].desc}
             </p>
           </div>
           <div className="bg-zinc-900/60 border border-zinc-800 rounded-3xl p-6">
             <ShieldCheck size={24} className="text-blue-400 mb-3" />
-            <h3 className="font-black text-white text-base mb-1">SmartPlace Хөх Тэмдэг</h3>
+            <h3 className="font-black text-white text-base mb-1">{pc.pillars[2].title}</h3>
             <p className="text-xs text-zinc-400 leading-relaxed">
-              Албан ёсны баталгаажсан тэмдэг нь хэрэглэгчид болон гадаадын аялагчдын итгэлийг 3 дахин нэмэгдүүлдэг.
+              {pc.pillars[2].desc}
             </p>
           </div>
         </div>
 
         {/* Pricing Tiers */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-16">
-          {PLANS.map((plan) => (
+          {pc.plans.map((plan) => (
             <div
               key={plan.id}
               className={`relative rounded-3xl p-8 flex flex-col justify-between transition ${
@@ -266,7 +385,7 @@ export default function PricingPage() {
                 <p className="text-xs text-zinc-400 mb-6 leading-relaxed">{plan.desc}</p>
 
                 <ul className="space-y-3 mb-8">
-                  {plan.features.map((feat) => (
+                  {plan.features.map((feat: string) => (
                     <li key={feat} className="flex items-start gap-2.5 text-xs text-zinc-200">
                       <Check size={15} className="text-[#03C75A] flex-shrink-0 mt-0.5" />
                       <span>{feat}</span>
@@ -303,17 +422,17 @@ export default function PricingPage() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
             <div>
               <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase text-[#03C75A] mb-2">
-                <TrendingUp size={14} /> Өгөөжийн Тооцоолуур (ROI)
+                <TrendingUp size={14} /> {t.pricing.roiTag}
               </span>
               <h2 className="text-2xl font-black text-white mb-2">
-                Сарын 49,000₮ хэдэн төгрөг болж эргэж ирэх вэ?
+                {t.pricing.roiTitle}
               </h2>
               <p className="text-xs text-zinc-400 mb-6 leading-relaxed">
-                Хэрэв танай профайлыг сард доорх тооны хүн үзэж, ердөө 8% нь танайх руу орж үйлчлүүлбэл (дундаж чек 35,000₮):
+                {pc.roiDesc}
               </p>
 
               <label className="block text-xs font-bold text-zinc-300 mb-2">
-                Сарын профайл үзэлт: <span className="text-[#03C75A] font-black">{monthlyVisitors.toLocaleString()} хүн</span>
+                {t.pricing.monthlyViews}: <span className="text-[#03C75A] font-black">{monthlyVisitors.toLocaleString()} {pc.roiVisitorsSuffix}</span>
               </label>
               <input
                 type="range"
@@ -334,23 +453,23 @@ export default function PricingPage() {
             <div className="grid grid-cols-2 gap-4">
               <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-5">
                 <span className="text-[11px] font-bold text-zinc-500 block mb-1">
-                  Шинэ үйлчлүүлэгч
+                  {t.pricing.newCustomers}
                 </span>
                 <span className="text-3xl font-black text-white">
                   +{estimatedNewCustomers}
                 </span>
-                <span className="text-[11px] text-zinc-400 block mt-1">хүн / сар</span>
+                <span className="text-[11px] text-zinc-400 block mt-1">{pc.roiPerMonth}</span>
               </div>
 
               <div className="bg-emerald-950/30 border border-[#03C75A]/40 rounded-2xl p-5">
                 <span className="text-[11px] font-bold text-[#03C75A] block mb-1">
-                  Нэмэлт боломжит орлого
+                  {t.pricing.addedRevenue}
                 </span>
                 <span className="text-2xl sm:text-3xl font-black text-[#03C75A]">
                   {estimatedAddedRevenue.toLocaleString()} ₮
                 </span>
                 <span className="text-[11px] text-emerald-300/70 block mt-1">
-                  Зардлаас {Math.round(estimatedAddedRevenue / 49000)}x өндөр өгөөж
+                  {Math.round(estimatedAddedRevenue / 49000)}x {pc.roiReturnSuffix}
                 </span>
               </div>
             </div>

@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import Link from "next/link";
 import "leaflet/dist/leaflet.css";
+import { useLanguage } from "@/context/LanguageContext";
+import { Lang } from "@/lib/i18n";
 import {
   Star,
   MapPin,
@@ -28,7 +30,7 @@ type TravelMode = "car" | "foot" | "bike";
 
 interface PlacesMapProps {
   places: any[];
-  lang: "mn" | "ko" | "en" | "ja";
+  lang?: Lang;
   compact?: boolean;
 }
 
@@ -69,7 +71,11 @@ function formatDuration(seconds: number): string {
   return rem > 0 ? `${hrs} ц ${rem} мин` : `${hrs} цаг`;
 }
 
-export default function PlacesMap({ places, lang, compact = false }: PlacesMapProps) {
+export default function PlacesMap({ places, lang: propLang, compact = false }: PlacesMapProps) {
+  const { lang: ctxLang, t } = useLanguage();
+  const lang = propLang || ctxLang;
+  const mT = t.map;
+
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<any>(null);
   const tileLayerGroupRef = useRef<any>(null);
@@ -111,12 +117,12 @@ export default function PlacesMap({ places, lang, compact = false }: PlacesMapPr
     });
 
     const marker = L.marker([loc.lat, loc.lng], { icon: userIcon });
-    marker.bindTooltip(loc.isGps ? "Таны байршил (GPS)" : "Төв цэг: Сүхбаатарын талбай", {
+    marker.bindTooltip(loc.isGps ? mT.userTooltip : mT.centerTooltip, {
       direction: "top",
       offset: [0, -10],
     });
     marker.addTo(userLayerRef.current);
-  }, []);
+  }, [mT.userTooltip, mT.centerTooltip]);
 
   // Resolve browser GPS or graceful Sukhbaatar Square fallback
   const resolveOrigin = useCallback((): Promise<{ lat: number; lng: number; isGps: boolean }> => {
@@ -127,7 +133,7 @@ export default function PlacesMap({ places, lang, compact = false }: PlacesMapPr
       }
       if (typeof navigator === "undefined" || !navigator.geolocation) {
         setUserLocation(DEFAULT_ORIGIN);
-        setLocationNotice("Таны төхөөрөмж GPS дэмжихгүй тул Сүхбаатарын талбайгаас тооцооллоо.");
+        setLocationNotice(mT.gpsFallback);
         drawUserMarker(DEFAULT_ORIGIN);
         resolve(DEFAULT_ORIGIN);
         return;
@@ -142,7 +148,7 @@ export default function PlacesMap({ places, lang, compact = false }: PlacesMapPr
             isGps: true,
           };
           setUserLocation(gpsLoc);
-          setLocationNotice("Таны одоогийн байршил (GPS) амжилттай тогтоогдлоо.");
+          setLocationNotice(mT.gpsFound);
           setLocating(false);
           drawUserMarker(gpsLoc);
           mapInstanceRef.current?.panTo([gpsLoc.lat, gpsLoc.lng], { animate: true });
@@ -150,7 +156,7 @@ export default function PlacesMap({ places, lang, compact = false }: PlacesMapPr
         },
         () => {
           setUserLocation(DEFAULT_ORIGIN);
-          setLocationNotice("GPS зөвшөөрөөгүй тул Сүхбаатарын талбайгаас тооцооллоо.");
+          setLocationNotice(mT.gpsFallback);
           setLocating(false);
           drawUserMarker(DEFAULT_ORIGIN);
           resolve(DEFAULT_ORIGIN);
@@ -158,12 +164,12 @@ export default function PlacesMap({ places, lang, compact = false }: PlacesMapPr
         { enableHighAccuracy: true, timeout: 8000 }
       );
     });
-  }, [userLocation, drawUserMarker]);
+  }, [userLocation, drawUserMarker, mT.gpsFallback, mT.gpsFound]);
 
   const handleLocateMe = async () => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
       setUserLocation(DEFAULT_ORIGIN);
-      setLocationNotice("GPS дэмжихгүй тул Сүхбаатарын талбайг сонголоо.");
+      setLocationNotice(mT.gpsFallback);
       drawUserMarker(DEFAULT_ORIGIN);
       mapInstanceRef.current?.setView([DEFAULT_ORIGIN.lat, DEFAULT_ORIGIN.lng], 14);
       return;
@@ -177,14 +183,14 @@ export default function PlacesMap({ places, lang, compact = false }: PlacesMapPr
           isGps: true,
         };
         setUserLocation(gpsLoc);
-        setLocationNotice("Таны байршил (GPS) шинэчлэгдлээ.");
+        setLocationNotice(mT.gpsFound);
         setLocating(false);
         drawUserMarker(gpsLoc);
         mapInstanceRef.current?.setView([gpsLoc.lat, gpsLoc.lng], 15, { animate: true });
       },
       () => {
         setUserLocation(DEFAULT_ORIGIN);
-        setLocationNotice("GPS зөвшөөрөөгүй тул Сүхбаатарын талбайгаас тооцооллоо.");
+        setLocationNotice(mT.gpsFallback);
         setLocating(false);
         drawUserMarker(DEFAULT_ORIGIN);
         mapInstanceRef.current?.setView([DEFAULT_ORIGIN.lat, DEFAULT_ORIGIN.lng], 14, { animate: true });
@@ -492,7 +498,7 @@ export default function PlacesMap({ places, lang, compact = false }: PlacesMapPr
           className="pointer-events-auto bg-zinc-950/90 hover:bg-zinc-900 backdrop-blur-xl border border-zinc-700/80 hover:border-sky-400/60 px-3.5 py-2 rounded-full flex items-center gap-1.5 text-[11px] font-extrabold text-sky-400 shadow-xl transition"
         >
           {locating ? <Loader2 size={13} className="animate-spin" /> : <LocateFixed size={13} />}
-          {locating ? "Хайж байна..." : "Миний байршил"}
+          {locating ? mT.locating : mT.myLocation}
         </button>
 
         <div className="pointer-events-auto flex flex-wrap items-center gap-1 bg-zinc-950/90 backdrop-blur-xl border border-zinc-800 p-1 rounded-full shadow-xl">
@@ -503,7 +509,7 @@ export default function PlacesMap({ places, lang, compact = false }: PlacesMapPr
               mapStyle === "dark" ? "bg-[#03C75A] text-black" : "text-zinc-300 hover:text-white"
             }`}
           >
-            <Moon size={12} /> Харанхуй
+            <Moon size={12} /> {mT.dark}
           </button>
           <button
             type="button"
@@ -512,7 +518,7 @@ export default function PlacesMap({ places, lang, compact = false }: PlacesMapPr
               mapStyle === "street" ? "bg-[#03C75A] text-black" : "text-zinc-300 hover:text-white"
             }`}
           >
-            <Sun size={12} /> Энгийн
+            <Sun size={12} /> {mT.street}
           </button>
           <button
             type="button"
@@ -521,7 +527,7 @@ export default function PlacesMap({ places, lang, compact = false }: PlacesMapPr
               mapStyle === "satellite" ? "bg-[#03C75A] text-black" : "text-zinc-300 hover:text-white"
             }`}
           >
-            <Satellite size={12} /> Сансрын
+            <Satellite size={12} /> {mT.satellite}
           </button>
           <button
             type="button"
@@ -530,7 +536,7 @@ export default function PlacesMap({ places, lang, compact = false }: PlacesMapPr
               mapStyle === "terrain" ? "bg-[#03C75A] text-black" : "text-zinc-300 hover:text-white"
             }`}
           >
-            <Mountain size={12} /> Газар зүй
+            <Mountain size={12} /> {mT.terrain}
           </button>
         </div>
       </div>
@@ -598,7 +604,7 @@ export default function PlacesMap({ places, lang, compact = false }: PlacesMapPr
                     : "bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border-zinc-700/80"
                 }`}
               >
-                <Car size={13} /> Машин
+                <Car size={13} /> {mT.car}
               </button>
               <button
                 type="button"
@@ -612,7 +618,7 @@ export default function PlacesMap({ places, lang, compact = false }: PlacesMapPr
                     : "bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border-zinc-700/80"
                 }`}
               >
-                <Footprints size={13} /> Алхах
+                <Footprints size={13} /> {mT.foot}
               </button>
               <button
                 type="button"
@@ -626,13 +632,13 @@ export default function PlacesMap({ places, lang, compact = false }: PlacesMapPr
                     : "bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border-zinc-700/80"
                 }`}
               >
-                <Bike size={13} /> Дугуй
+                <Bike size={13} /> {mT.bike}
               </button>
             </div>
 
             {routingLoading && (
               <div className="flex items-center justify-center gap-2 py-2 text-xs text-[#03C75A] font-bold">
-                <Loader2 size={14} className="animate-spin" /> Зам тооцоолж байна...
+                <Loader2 size={14} className="animate-spin" /> {mT.calculating}
               </div>
             )}
 
@@ -660,7 +666,7 @@ export default function PlacesMap({ places, lang, compact = false }: PlacesMapPr
                     onClick={clearRoute}
                     className="text-[10px] font-bold text-zinc-400 hover:text-white px-2 py-0.5 rounded bg-zinc-800"
                   >
-                    Арилгах
+                    {mT.clear}
                   </button>
                 </div>
               </div>
@@ -672,19 +678,19 @@ export default function PlacesMap({ places, lang, compact = false }: PlacesMapPr
                 onClick={() => calculateRoute(selectedPlace, travelMode)}
                 className="flex items-center justify-center gap-1 bg-[#03C75A] hover:bg-[#02b350] text-black font-black text-xs py-2 rounded-xl transition"
               >
-                <Navigation size={12} /> Зам заах
+                <Navigation size={12} /> {mT.directionsBtn}
               </button>
               <Link
                 href={`/places/${selectedPlace.id}`}
                 className="flex items-center justify-center gap-1 bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-xs py-2 rounded-xl border border-zinc-700 transition"
               >
-                Дэлгэрэнгүй <ArrowUpRight size={12} />
+                {mT.detailsBtn} <ArrowUpRight size={12} />
               </Link>
               <Link
                 href={`/places/${selectedPlace.id}/menu`}
                 className="flex items-center justify-center gap-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs py-2 rounded-xl border border-zinc-700 transition"
               >
-                <Utensils size={12} /> Цэс
+                <Utensils size={12} /> {mT.menuBtn}
               </Link>
             </div>
           </div>

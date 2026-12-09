@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Header from "@/components/Header";
 import AdSlotCard from "@/components/AdSlotCard";
 import WeatherWidget from "@/components/WeatherWidget";
 import { getApiUrl } from "@/lib/api";
+import { useLanguage } from "@/context/LanguageContext";
+import { localizeCategory } from "@/lib/i18n";
 import {
   Newspaper,
   Search,
@@ -18,7 +20,15 @@ import {
   User,
 } from "lucide-react";
 
-const NEWS_CATEGORIES = ["Бүгд", "Технологи", "Эдийн засаг", "Нийгэм", "Аялал & Соёл", "Дэлхий"];
+const NEWS_CATEGORIES = [
+  "Бүгд",
+  "Монгол",
+  "Технологи",
+  "Эдийн засаг",
+  "Дэлхий",
+  "Нийгэм",
+  "Аялал & Соёл",
+];
 
 interface NewsCatalogClientProps {
   initialArticles: any[];
@@ -31,11 +41,44 @@ export default function NewsCatalogClient({
   initialSidebarAd,
   initialQuery = "",
 }: NewsCatalogClientProps) {
+  const { lang, t } = useLanguage();
+  const nT = t.news;
+
   const [articles, setArticles] = useState<any[]>(initialArticles);
   const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [selectedCategory, setSelectedCategory] = useState("Бүгд");
   const [searchAd, setSearchAd] = useState<any>(null);
+  const [translatedTitles, setTranslatedTitles] = useState<Record<number, string>>({});
+
+  useEffect(() => {
+    if (lang === "mn" || !articles || articles.length === 0) return;
+    let cancelled = false;
+    const joined = articles.map((a) => a.title || "").join("\n###\n");
+
+    fetch("/api/translate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: joined, targetLang: lang }),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data?.translated) return;
+        const parts = String(data.translated).split(/###/);
+        if (parts.length === articles.length) {
+          const map: Record<number, string> = {};
+          articles.forEach((a, idx) => {
+            map[a.id] = parts[idx].trim() || a.title;
+          });
+          setTranslatedTitles(map);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [lang, articles]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -105,25 +148,23 @@ export default function NewsCatalogClient({
             <div>
               <div className="flex flex-wrap items-center gap-2 mb-3">
                 <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-[#03C75A] bg-[#03C75A]/10 border border-[#03C75A]/25 px-3.5 py-1.5 rounded-full">
-                  <Newspaper size={13} /> Monger Мэдээ • Редакц & AI
+                  <Newspaper size={13} /> {nT.badge}
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-300 bg-zinc-950/90 border border-zinc-800 px-3 py-1.5 rounded-full">
-                  🤖 AI Автомат • 3 хоног тутам зурагтай шинэчлэгдэнэ
+                  {nT.autoScheduleBadge}
                 </span>
               </div>
               <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
-                Технологи, Эдийн Засаг & Дэлхийн Мэдээ
+                {nT.title}
               </h1>
-              <p className="text-xs sm:text-sm text-zinc-400 mt-1">
-                Өдөр тутмын хамгийн шуурхай мэдээллийг нэг дор, зурагтай, цэгцтэй унш.
-              </p>
+              <p className="text-xs sm:text-sm text-zinc-400 mt-1">{nT.sub}</p>
             </div>
 
             <Link
               href="/write"
               className="inline-flex items-center gap-2 bg-[#03C75A] hover:bg-[#02b350] text-black font-black text-xs px-5 py-3 rounded-full transition shadow-lg shadow-[#03C75A]/25 self-start"
             >
-              <Edit3 size={14} /> Мэдээ оруулах
+              <Edit3 size={14} /> {nT.postBtn}
             </Link>
           </div>
 
@@ -134,14 +175,14 @@ export default function NewsCatalogClient({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Мэдээ, сэдэв, түлхүүр үгээр хайх..."
+                placeholder={nT.searchPlaceholder}
                 className="w-full bg-transparent text-white text-xs sm:text-sm focus:outline-none py-2"
               />
               <button
                 type="submit"
                 className="bg-[#03C75A] hover:bg-[#02b350] text-black font-black px-5 py-2 rounded-xl text-xs transition"
               >
-                Хайх
+                {nT.searchBtn}
               </button>
             </div>
           </form>
@@ -159,7 +200,7 @@ export default function NewsCatalogClient({
                   : "bg-zinc-900 border border-zinc-800 text-zinc-300 hover:border-zinc-700"
               }`}
             >
-              {cat}
+              {localizeCategory(cat, lang)}
             </button>
           ))}
         </div>
@@ -170,11 +211,11 @@ export default function NewsCatalogClient({
 
             {loading ? (
               <div className="text-center py-16 text-zinc-500 text-sm animate-pulse">
-                Мэдээ татаж байна...
+                {nT.loading}
               </div>
             ) : filtered.length === 0 ? (
               <div className="bg-zinc-900/50 border border-zinc-800 rounded-3xl p-12 text-center text-zinc-500 text-sm">
-                Энэ ангилалд мэдээ олдсонгүй.
+                {nT.empty}
               </div>
             ) : (
               <>
@@ -192,16 +233,18 @@ export default function NewsCatalogClient({
 
                         <div className="absolute top-4 left-4 flex items-center gap-2">
                           <span className="text-[11px] font-black uppercase tracking-wider bg-[#03C75A] text-black px-3 py-1 rounded-full shadow-lg">
-                            Онцлох • {leadArticle.category?.name || "Мэдээ"}
+                            {nT.featuredPill} • {localizeCategory(leadArticle.category?.name, lang)}
                           </span>
                           <span className="text-[11px] font-bold bg-black/70 backdrop-blur-md text-zinc-200 px-3 py-1 rounded-full border border-white/10">
-                            ~{leadArticle.read_minutes || 3} мин уншина
+                            ~{leadArticle.read_minutes || 3} {nT.readTimeSuffix}
                           </span>
                         </div>
 
                         <div className="absolute bottom-6 left-6 right-6">
                           <h2 className="text-2xl sm:text-3xl font-black text-white group-hover:text-[#03C75A] transition leading-snug mb-2.5">
-                            {leadArticle.title}
+                            {lang !== "mn" && translatedTitles[leadArticle.id]
+                              ? translatedTitles[leadArticle.id]
+                              : leadArticle.title}
                           </h2>
                           <p className="text-zinc-300 text-xs sm:text-sm line-clamp-2 mb-4 max-w-3xl">
                             {leadArticle.content}
@@ -215,7 +258,8 @@ export default function NewsCatalogClient({
                               <Eye size={13} /> {leadArticle.views || 0}
                             </span>
                             <span className="flex items-center gap-1.5">
-                              <Clock size={13} /> {new Date(leadArticle.created_at || Date.now()).toLocaleDateString()}
+                              <Clock size={13} />{" "}
+                              {new Date(leadArticle.created_at || Date.now()).toLocaleDateString()}
                             </span>
                           </div>
                         </div>
@@ -227,59 +271,66 @@ export default function NewsCatalogClient({
                 {/* Magazine Photo Grid */}
                 {gridArticles.length > 0 && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {gridArticles.map((article: any) => (
-                      <Link key={article.id} href={`/article/${article.id}`} className="group block h-full">
-                        <article className="bg-zinc-900/70 backdrop-blur-xl h-full rounded-3xl border border-zinc-800/80 hover:border-[#03C75A]/50 transition-all duration-300 flex flex-col justify-between hover:-translate-y-1 shadow-xl overflow-hidden">
-                          <div>
-                            <div className="relative h-44 w-full bg-zinc-800 overflow-hidden">
-                              <img
-                                src={article.image_url || "/places/chinggis-museum.jpg"}
-                                alt={article.title}
-                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                              />
-                              <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/80 via-transparent to-transparent" />
-                              <span className="absolute top-3 left-3 text-[10px] font-black text-[#03C75A] uppercase tracking-wider bg-zinc-950/85 backdrop-blur-md border border-[#03C75A]/30 px-2.5 py-1 rounded-full">
-                                {article.category?.name || "Мэдээ"}
-                              </span>
-                              <span className="absolute bottom-2.5 right-3 text-[10px] font-bold text-zinc-200 bg-black/70 px-2 py-0.5 rounded-full">
-                                ~{article.read_minutes || 3} мин
-                              </span>
-                            </div>
-
-                            <div className="p-5">
-                              <div className="flex items-center justify-between mb-2">
-                                <span className="text-[11px] font-bold text-zinc-400">
-                                  @{article.author?.username || "monger_reporter"}
+                    {gridArticles.map((article: any) => {
+                      const titleText =
+                        lang !== "mn" && translatedTitles[article.id]
+                          ? translatedTitles[article.id]
+                          : article.title;
+                      return (
+                        <Link key={article.id} href={`/article/${article.id}`} className="group block h-full">
+                          <article className="bg-zinc-900/70 backdrop-blur-xl h-full rounded-3xl border border-zinc-800/80 hover:border-[#03C75A]/50 transition-all duration-300 flex flex-col justify-between hover:-translate-y-1 shadow-xl overflow-hidden">
+                            <div>
+                              <div className="relative h-44 w-full bg-zinc-800 overflow-hidden">
+                                <img
+                                  src={article.image_url || "/places/chinggis-museum.jpg"}
+                                  alt={titleText}
+                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                />
+                                <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/80 via-transparent to-transparent" />
+                                <span className="absolute top-3 left-3 text-[10px] font-black text-[#03C75A] uppercase tracking-wider bg-zinc-950/85 backdrop-blur-md border border-[#03C75A]/30 px-2.5 py-1 rounded-full">
+                                  {localizeCategory(article.category?.name, lang)}
                                 </span>
-                                <ArrowUpRight size={15} className="text-zinc-500 group-hover:text-[#03C75A] transition" />
+                                <span className="absolute bottom-2.5 right-3 text-[10px] font-bold text-zinc-200 bg-black/70 px-2 py-0.5 rounded-full">
+                                  ~{article.read_minutes || 3} {nT.readTimeShort}
+                                </span>
                               </div>
-                              <h3 className="text-base sm:text-lg font-black text-white mb-2 group-hover:text-[#03C75A] transition line-clamp-2 leading-snug">
-                                {article.title}
-                              </h3>
-                              <p className="text-zinc-400 text-xs line-clamp-2 leading-relaxed">
-                                {article.content}
-                              </p>
-                            </div>
-                          </div>
 
-                          <div className="flex items-center justify-between text-xs text-zinc-500 px-5 py-3.5 border-t border-zinc-800/60">
-                            <span className="flex items-center gap-1.5">
-                              <Eye size={13} /> {article.views || 0}
-                            </span>
-                            <span className="flex items-center gap-1.5">
-                              <Clock size={13} /> {new Date(article.created_at || Date.now()).toLocaleDateString()}
-                            </span>
-                          </div>
-                        </article>
-                      </Link>
-                    ))}
+                              <div className="p-5">
+                                <div className="flex items-center justify-between mb-2">
+                                  <span className="text-[11px] font-bold text-zinc-400">
+                                    @{article.author?.username || "monger_reporter"}
+                                  </span>
+                                  <ArrowUpRight size={15} className="text-zinc-500 group-hover:text-[#03C75A] transition" />
+                                </div>
+                                <h3 className="text-base sm:text-lg font-black text-white mb-2 group-hover:text-[#03C75A] transition line-clamp-2 leading-snug">
+                                  {titleText}
+                                </h3>
+                                <p className="text-zinc-400 text-xs line-clamp-2 leading-relaxed">
+                                  {article.content}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center justify-between text-xs text-zinc-500 px-5 py-3.5 border-t border-zinc-800/60">
+                              <span className="flex items-center gap-1.5">
+                                <Eye size={13} /> {article.views || 0}
+                              </span>
+                              <span className="flex items-center gap-1.5">
+                                <Clock size={13} />{" "}
+                                {new Date(article.created_at || Date.now()).toLocaleDateString()}
+                              </span>
+                            </div>
+                          </article>
+                        </Link>
+                      );
+                    })}
                   </div>
                 )}
               </>
             )}
           </div>
 
-          {/* Right Sidebar: Live Weather + Sidebar Ad + Promo */}
+          {/* Right Sidebar */}
           <div className="lg:col-span-1 space-y-6">
             <WeatherWidget />
 
@@ -287,16 +338,14 @@ export default function NewsCatalogClient({
 
             <div className="bg-zinc-900/70 border border-zinc-800 rounded-3xl p-5">
               <div className="flex items-center gap-2 text-xs font-black text-[#03C75A] mb-2">
-                <Sparkles size={14} /> Бизнес сурталчилгаа
+                <Sparkles size={14} /> {nT.sidebarTitle}
               </div>
-              <p className="text-xs text-zinc-400 mb-4 leading-relaxed">
-                Энэ баруун буланд та өдрийн ердөө 7,000₮-өөр сурталчилгаа байршуулах боломжтой.
-              </p>
+              <p className="text-xs text-zinc-400 mb-4 leading-relaxed">{nT.sidebarDesc}</p>
               <Link
                 href="/ads/create"
                 className="w-full inline-flex items-center justify-center gap-1.5 bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-xs py-2.5 rounded-xl border border-zinc-700 transition"
               >
-                <Megaphone size={13} /> Зар байршуулах
+                <Megaphone size={13} /> {nT.sidebarBtn}
               </Link>
             </div>
           </div>

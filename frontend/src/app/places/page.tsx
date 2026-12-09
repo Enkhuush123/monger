@@ -5,6 +5,7 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import PlacesMap from "@/components/PlacesMap";
 import { getApiUrl } from "@/lib/api";
+import { useLanguage } from "@/context/LanguageContext";
 import { DEFAULT_PLACES } from "@/lib/fallbackData";
 import { 
   MapPin, Star, Phone, Clock, ShieldCheck, Search, PlusCircle, Globe, 
@@ -40,7 +41,10 @@ const UI_TEXT: Record<Lang, any> = {
     cafe: "Кофе шоп",
     hotel: "Зочид буудал",
     attraction: "Үзвэр & Соёл",
-    nightlife: "Шөнийн клуб"
+    nightlife: "Шөнийн клуб",
+    conciergeBtn: "✨ AI Аяллын Хөтөч",
+    gridView: "Жагсаалт",
+    mapView: "Газрын зураг"
   },
   ko: {
     heroBadge: "Monger Place • 몽골 여행 & 맛집 가이드",
@@ -60,7 +64,10 @@ const UI_TEXT: Record<Lang, any> = {
     cafe: "카페·디저트",
     hotel: "호텔·숙소",
     attraction: "관광명소·문화",
-    nightlife: "펍·라운지"
+    nightlife: "펍·라운지",
+    conciergeBtn: "✨ AI 여행 컨시어지",
+    gridView: "목록",
+    mapView: "지도"
   },
   en: {
     heroBadge: "Monger Place • City & Tourist Guide",
@@ -80,7 +87,10 @@ const UI_TEXT: Record<Lang, any> = {
     cafe: "Specialty Cafes",
     hotel: "Hotels & Stays",
     attraction: "Culture & Sights",
-    nightlife: "Nightlife & Pubs"
+    nightlife: "Nightlife & Pubs",
+    conciergeBtn: "✨ AI Concierge",
+    gridView: "List",
+    mapView: "Map"
   },
   ja: {
     heroBadge: "Monger Place • モンゴル公式観光ガイド",
@@ -100,7 +110,10 @@ const UI_TEXT: Record<Lang, any> = {
     cafe: "カフェ",
     hotel: "ホテル・宿泊",
     attraction: "観光・名所",
-    nightlife: "ナイトライフ"
+    nightlife: "ナイトライフ",
+    conciergeBtn: "✨ AIコンシェルジュ",
+    gridView: "リスト",
+    mapView: "地図"
   }
 };
 
@@ -182,7 +195,7 @@ export default function PlacesPage() {
   const [loading, setLoading] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [lang, setLang] = useState<Lang>("mn");
+  const { lang, setLang } = useLanguage();
   const [isLangDropdownOpen, setIsLangDropdownOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"grid" | "map">("grid");
 
@@ -298,7 +311,7 @@ export default function PlacesPage() {
                 className="flex items-center gap-2 bg-zinc-900/90 hover:bg-zinc-800 text-[#03C75A] font-extrabold px-4 py-2.5 rounded-full text-xs border border-[#03C75A]/30 transition-all shadow-lg"
               >
                 <Sparkles size={14} />
-                ✨ AI Аяллын Хөтөч
+                {t.conciergeBtn}
               </Link>
               <Link
                 href="/places/new"
@@ -384,7 +397,7 @@ export default function PlacesPage() {
                   : "text-zinc-400 hover:text-white"
               }`}
             >
-              <LayoutGrid size={14} /> Жагсаалт
+              <LayoutGrid size={14} /> {t.gridView}
             </button>
             <button
               onClick={() => setViewMode("map")}
@@ -394,7 +407,7 @@ export default function PlacesPage() {
                   : "text-zinc-400 hover:text-white"
               }`}
             >
-              <MapIcon size={14} /> Газрын зураг
+              <MapIcon size={14} /> {t.mapView}
             </button>
           </div>
         </div>

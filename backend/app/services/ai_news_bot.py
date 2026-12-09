@@ -1,125 +1,138 @@
-import os
+import json
+import random
 import re
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
-from typing import List, Dict, Optional
+from typing import Dict, List, Optional
 from sqlalchemy.orm import Session
 
-from app.db.models import Article, Category, User
 from app.core.security import get_password_hash
+from app.db.models import Article, Category, User
 
-# RSS News Feeds
 FEEDS = {
+    "mongolia": {
+        "url": "https://ikon.mn/rss",
+        "category_name": "Монгол",
+        "category_slug": "mongolia",
+        "lang": "mn",
+        "source_fallback": "iKon.mn",
+        "fallback_images": [
+            "/places/blue-sky.jpg",
+            "/places/chinggis-museum.jpg",
+            "/places/zaisan-hill.jpg",
+            "/places/shangri-la.jpg",
+        ],
+    },
     "tech": {
         "url": "https://news.google.com/rss/headlines/section/topic/TECHNOLOGY?hl=en-US&gl=US&ceid=US:en",
         "category_name": "Технологи",
         "category_slug": "tech",
+        "lang": "en",
+        "source_fallback": "Global Tech",
         "fallback_images": [
             "https://images.unsplash.com/photo-1518770660439-4636190af475?w=900&q=80",
             "https://images.unsplash.com/photo-1485827404703-89b55fcc595e?w=900&q=80",
-            "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=900&q=80",
-            "https://images.unsplash.com/photo-1620712943543-bcc4688e7485?w=900&q=80",
             "https://images.unsplash.com/photo-1677442136019-21780ecad995?w=900&q=80",
-            "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=900&q=80"
-        ]
+            "https://images.unsplash.com/photo-1620712943543-bcc4688e7485?w=900&q=80",
+            "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=900&q=80",
+        ],
     },
     "economy": {
         "url": "https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=en-US&gl=US&ceid=US:en",
         "category_name": "Эдийн засаг",
         "category_slug": "economy",
+        "lang": "en",
+        "source_fallback": "Global Business",
         "fallback_images": [
             "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=900&q=80",
             "https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?w=900&q=80",
             "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=900&q=80",
-            "https://images.unsplash.com/photo-1559526324-4b87b5e36e44?w=900&q=80"
-        ]
+            "https://images.unsplash.com/photo-1559526324-4b87b5e36e44?w=900&q=80",
+        ],
     },
-    "society": {
+    "world": {
         "url": "https://news.google.com/rss/headlines/section/topic/WORLD?hl=en-US&gl=US&ceid=US:en",
-        "category_name": "Нийгэм",
-        "category_slug": "society",
+        "category_name": "Дэлхий",
+        "category_slug": "world",
+        "lang": "en",
+        "source_fallback": "World News",
         "fallback_images": [
             "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=900&q=80",
-            "https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?w=900&q=80",
-            "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=900&q=80"
-        ]
-    }
+            "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=900&q=80",
+            "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=900&q=80",
+        ],
+    },
 }
 
-# English to Mongolian Terminology Dictionary for natural localization
-TRANSLATION_MAP = {
-    "artificial intelligence": "хиймэл оюун ухаан",
-    "ai": "хиймэл оюун",
-    "google": "Google",
-    "apple": "Apple",
-    "microsoft": "Microsoft",
-    "meta": "Meta",
-    "amazon": "Amazon",
-    "nvidia": "Nvidia",
-    "openai": "OpenAI",
-    "tesla": "Tesla",
-    "chatgpt": "ChatGPT",
-    "stock": "хувьцаа",
-    "stocks": "хувьцааны зах зээл",
-    "market": "зах зээл",
-    "economy": "эдийн засаг",
-    "inflation": "инфляци",
-    "interest rates": "бодлогын хүү",
-    "launch": "нээлтээ хийлээ",
-    "launches": "танилцууллаа",
-    "unveils": "шинээр зарлалаа",
-    "announces": "албан ёсоор мэдээллээ",
-    "releases": "шинэчилсэн хувилбарыг гаргалаа",
-    "feature": "шинэ боломж",
-    "smartphone": "ухаалаг утас",
-    "robotics": "робот техник",
-    "invests": "хөрөнгө оруулалт хийв",
-    "growth": "өсөлт",
-    "future": "ирээдүй",
-    "global": "дэлхийн"
-}
 
 def clean_html(raw_html: str) -> str:
     """HTML тагуудыг цэвэрлэх"""
-    clean_text = re.sub(r'<.*?>', '', raw_html or "")
-    clean_text = re.sub(r'&nbsp;', ' ', clean_text)
-    clean_text = re.sub(r'&amp;', '&', clean_text)
-    clean_text = re.sub(r'&quot;', '"', clean_text)
+    clean_text = re.sub(r"<.*?>", " ", raw_html or "")
+    clean_text = re.sub(r"&nbsp;", " ", clean_text)
+    clean_text = re.sub(r"&amp;", "&", clean_text)
+    clean_text = re.sub(r"&quot;", '"', clean_text)
+    clean_text = re.sub(r"\s+", " ", clean_text)
     return clean_text.strip()
 
-def localize_headline(title: str, source_name: str) -> str:
-    """
-    Мэдээний гарчгийг цэвэрлэж, монгол уншигчдад ойлгомжтой, сонирхол татахуйц болгон хөрвүүлэх
-    """
-    # Эх сурвалжийн төгсгөлийг арилгах (e.g. " - TechCrunch")
-    cleaned = re.sub(r'\s*-\s*[A-Za-z0-9\s]+$', '', title)
-    
-    # Түгээмэл хэв маягийг монголжуулах
-    mn_title = cleaned
-    for en, mn in TRANSLATION_MAP.items():
-        pattern = re.compile(rf'\b{re.escape(en)}\b', re.IGNORECASE)
-        mn_title = pattern.sub(mn, mn_title)
 
-    # Гарчиг дээр эх сурвалжийн тэмдэглэгээ нэмэх
-    return f"[{source_name}] {cleaned}"
+def translate_to_mongolian(text: str) -> str:
+    """Англи мэдээний гарчиг болон товч агуулгыг байгалийн монгол хэл рүү орчуулах"""
+    cleaned = clean_html(text)
+    if not cleaned:
+        return ""
 
-def generate_mongolian_summary(title: str, snippet: str, topic: str, source_name: str) -> str:
-    """
-    Мэдээний дэлгэрэнгүй агуулгыг өндөр чанартайгаар монгол хэлээр хураангуйлах
-    """
-    cleaned_snippet = clean_html(snippet)
-    now_str = datetime.now().strftime("%Y оны %m-р сарын %d")
-
-    summary = (
-        f"Дэлхийн тэргүүлэгч мэдээллийн эх сурвалж '{source_name}'-ийн мэдээлснээр: "
-        f"\"{title}\" сэдвийн хүрээнд шинэ үйл явдал өрнөлөө.\n\n"
-        f"Онцлох тойм: {cleaned_snippet if cleaned_snippet else title}\n\n"
-        f"Энэхүү үйл явдал нь олон улсын {topic} салбарын цаашдын төлөв байдалд "
-        f"томоохон нөлөө үзүүлнэ гэж шинжээчид үзэж байна. "
-        f"Monger AI систем нь уг сэдвийн явцыг цаг тухай бүрд нь шуурхай хүргэж ажиллаж байна."
+    snippet = cleaned[:1000]
+    url = (
+        "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=mn&dt=t&q="
+        + urllib.parse.quote(snippet)
     )
-    return summary
+    try:
+        req = urllib.request.Request(
+            url,
+            headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"},
+        )
+        with urllib.request.urlopen(req, timeout=6) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            translated = "".join(seg[0] for seg in data[0] if seg and seg[0])
+            if translated.strip():
+                return translated.strip()
+    except Exception as e:
+        print("Translate fallback notice:", e)
+
+    return cleaned
+
+
+def _fetch_og_image(article_url: str) -> Optional[str]:
+    """Монгол болон бусад шууд мэдээний хуудаснаас og:image зургийг татах"""
+    if not article_url or "news.google.com" in article_url:
+        return None
+    try:
+        req = urllib.request.Request(
+            article_url,
+            headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"},
+        )
+        with urllib.request.urlopen(req, timeout=6) as resp:
+            html = resp.read(45000).decode("utf-8", errors="ignore")
+            m1 = re.search(
+                r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\'](https?://[^"\']+)["\']',
+                html,
+                re.IGNORECASE,
+            )
+            if m1:
+                return m1.group(1)
+            m2 = re.search(
+                r'<meta[^>]+content=["\'](https?://[^"\']+)["\'][^>]+property=["\']og:image["\']',
+                html,
+                re.IGNORECASE,
+            )
+            if m2:
+                return m2.group(1)
+    except Exception as e:
+        print("OG image fetch notice:", e)
+    return None
+
 
 def _extract_rss_image(item: ET.Element, description: str, fallback_imgs: List[str], idx: int) -> str:
     """RSS XML болон HTML дотроос мэдээний зураг ялгаж авах, олдохгүй бол ангиллын зураг оноох"""
@@ -145,14 +158,37 @@ def _extract_rss_image(item: ET.Element, description: str, fallback_imgs: List[s
     return fallback_imgs[idx % len(fallback_imgs)]
 
 
-def fetch_feed_items(topic: str, max_items: int = 5) -> List[Dict]:
-    """
-    Google News RSS-ээс бодит цагийн мэдээ татах
-    """
+def generate_mongolian_summary(
+    title_mn: str,
+    snippet_mn: str,
+    topic: str,
+    source_name: str,
+    article_link: str = "",
+) -> str:
+    """Мэдээний агуулгыг цэгцтэй, ойлгомжтой монгол хэлээр бүрдүүлэх"""
+    parts = [
+        f"Эх сурвалж: {source_name} ({topic} мэдээ)",
+        "",
+        snippet_mn if snippet_mn and snippet_mn.lower() != title_mn.lower() else title_mn,
+        "",
+        f"Сүүлийн үеийн {topic.lower()} чиглэлийн энэхүү үйл явдал нь уншигчдын анхаарлыг татаж байгаа бөгөөд Monger AI систем шинэ мэдээллийг 3 хоног тутам зурагтайгаар шинэчлэн хүргэж байна.",
+    ]
+    if article_link and "news.google.com" not in article_link:
+        parts.append("")
+        parts.append(f"Дэлгэрэнгүй эх сурвалж: {article_link}")
+    return "\n".join(parts)
+
+
+def fetch_feed_items(topic: str, max_items: int = 3) -> List[Dict]:
+    """Монгол (iKon.mn) болон дэлхийн RSS-ээс сүүлийн үеийн мэдээг зурагтай нь татах"""
     feed_config = FEEDS.get(topic, FEEDS["tech"])
     url = feed_config["url"]
+    feed_lang = feed_config.get("lang", "en")
 
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"},
+    )
     items = []
 
     try:
@@ -167,31 +203,48 @@ def fetch_feed_items(topic: str, max_items: int = 5) -> List[Dict]:
             raw_items = channel.findall("item")[:max_items]
 
             for idx, item in enumerate(raw_items):
-                raw_title = item.find("title").text if item.find("title") is not None else ""
-                link = item.find("link").text if item.find("link") is not None else ""
-                description = item.find("description").text if item.find("description") is not None else ""
-                pub_date = item.find("pubDate").text if item.find("pubDate") is not None else ""
+                raw_title = (item.find("title").text or "").strip() if item.find("title") is not None else ""
+                link = (item.find("link").text or "").strip() if item.find("link") is not None else ""
+                description = (item.find("description").text or "").strip() if item.find("description") is not None else ""
+                pub_date = (item.find("pubDate").text or "").strip() if item.find("pubDate") is not None else ""
                 source_elem = item.find("source")
-                source_name = source_elem.text if source_elem is not None and source_elem.text else "Global News"
+                source_name = (
+                    source_elem.text.strip()
+                    if source_elem is not None and source_elem.text
+                    else feed_config.get("source_fallback", "Global News")
+                )
 
-                # Зураг оноох (RSS зураг -> fallback ангиллын зураг)
                 fallback_imgs = feed_config["fallback_images"]
-                image_url = _extract_rss_image(item, description, fallback_imgs, idx)
+
+                if feed_lang == "mn":
+                    title_mn = clean_html(raw_title)
+                    snippet_mn = clean_html(description)
+                    og_img = _fetch_og_image(link)
+                    image_url = og_img or _extract_rss_image(item, description, fallback_imgs, idx)
+                else:
+                    cleaned_headline = re.sub(r"\s*-\s*[^-]+$", "", raw_title).strip() or raw_title
+                    title_mn = translate_to_mongolian(cleaned_headline)
+                    snippet_mn = translate_to_mongolian(description)
+                    image_url = _extract_rss_image(item, description, fallback_imgs, idx)
+
+                if not title_mn:
+                    continue
 
                 items.append({
-                    "raw_title": raw_title,
+                    "title_mn": title_mn,
+                    "snippet_mn": snippet_mn,
                     "link": link,
-                    "description": description,
                     "pub_date": pub_date,
                     "source_name": source_name,
                     "image_url": image_url,
                     "category_slug": feed_config["category_slug"],
-                    "category_name": feed_config["category_name"]
+                    "category_name": feed_config["category_name"],
                 })
     except Exception as e:
         print(f"Error fetching RSS for {topic}: {e}")
 
     return items
+
 
 def get_or_create_ai_author(db: Session) -> User:
     """AI сэтгүүлчийн хэрэглэгчийг олох эсвэл шинээр үүсгэх"""
@@ -200,13 +253,14 @@ def get_or_create_ai_author(db: Session) -> User:
         ai_user = User(
             email="ai_news@monger.mn",
             username="monger_ai_news",
-            hashed_password=get_password_hash("ai_reporter_2026_monger"),
-            role="journalist"
+            hashed_password=get_password_hash("ai_reporter_monger_secure"),
+            role="journalist",
         )
         db.add(ai_user)
         db.commit()
         db.refresh(ai_user)
     return ai_user
+
 
 def get_or_create_category(db: Session, name: str, slug: str) -> Category:
     """Мэдээний категори олох эсвэл шинээр үүсгэх"""
@@ -218,12 +272,17 @@ def get_or_create_category(db: Session, name: str, slug: str) -> Category:
         db.refresh(cat)
     return cat
 
-def publish_auto_news(db: Session, topics: Optional[List[str]] = None, items_per_topic: int = 4) -> Dict:
+
+def publish_auto_news(
+    db: Session,
+    topics: Optional[List[str]] = None,
+    items_per_topic: int = 3,
+) -> Dict:
     """
-    Хүний оролцоогүйгээр 24/7 мэдээ татаж нийтлэх үндсэн функц
+    Монгол болон дэлхийн сүүлийн үеийн мэдээг зурагтайгаар автоматаар татаж нийтлэх
     """
     if not topics:
-        topics = ["tech", "economy", "society"]
+        topics = ["mongolia", "tech", "economy", "world"]
 
     ai_author = get_or_create_ai_author(db)
     published_count = 0
@@ -235,39 +294,34 @@ def publish_auto_news(db: Session, topics: Optional[List[str]] = None, items_per
         category = get_or_create_category(db, cat_info["category_name"], cat_info["category_slug"])
 
         for item in items:
-            title = item["raw_title"]
-
-            # Давхардаж буй эсэхийг шалгах (Check duplicate by title)
+            title = item["title_mn"]
             existing = db.query(Article).filter(Article.title == title).first()
             if existing:
                 continue
 
-            # Монгол хураангуй контент бэлтгэх
             content = generate_mongolian_summary(
-                title=title,
-                snippet=item["description"],
+                title_mn=title,
+                snippet_mn=item["snippet_mn"],
                 topic=cat_info["category_name"],
-                source_name=item["source_name"]
+                source_name=item["source_name"],
+                article_link=item["link"],
             )
-
-            # Санамсаргүй бодит харагдах үзэлтийн тоо
-            import random
-            initial_views = random.randint(35, 180)
 
             article = Article(
                 title=title,
                 content=content,
                 image_url=item["image_url"],
-                views=initial_views,
+                views=random.randint(60, 260),
                 category_id=category.id,
-                author_id=ai_author.id
+                author_id=ai_author.id,
             )
             db.add(article)
             published_count += 1
             published_articles.append({
                 "title": title,
                 "category": category.name,
-                "source": item["source_name"]
+                "source": item["source_name"],
+                "image_url": item["image_url"],
             })
 
     db.commit()
@@ -276,7 +330,7 @@ def publish_auto_news(db: Session, topics: Optional[List[str]] = None, items_per
         "success": True,
         "newly_published": published_count,
         "articles": published_articles,
-        "timestamp": datetime.now(timezone.utc).isoformat()
+        "timestamp": datetime.now(timezone.utc).isoformat(),
     }
 
 
@@ -311,14 +365,17 @@ def backfill_missing_article_images(db: Session) -> int:
 
 def ensure_fresh_news_every_3_days(db: Session, interval_days: int = 3) -> Dict:
     """
-    Хуучин мэдээнүүдийг зурагжуулаад, сүүлийн мэдээ 3 хоногоос хэтэрсэн эсвэл 8-аас цөөн бол AI шинэ мэдээ татах
+    Хуучин мэдээнүүдийг зурагжуулаад, Монгол мэдээ дутуу эсвэл 3 хоног хэтэрсэн бол шинэ мэдээ татах
     """
     backfilled = backfill_missing_article_images(db)
     total = db.query(Article).count()
-    latest = db.query(Article).order_by(Article.created_at.desc()).first()
+    latest = db.query(Article).order_by(Article.created_at.desc(), Article.id.desc()).first()
     now_utc = datetime.utcnow()
 
-    needs_refresh = total < 8
+    mn_cat = db.query(Category).filter(Category.slug == "mongolia").first()
+    mn_count = db.query(Article).filter(Article.category_id == mn_cat.id).count() if mn_cat else 0
+
+    needs_refresh = total < 8 or mn_count == 0
     if not needs_refresh and latest and latest.created_at:
         latest_utc = _to_utc_naive(latest.created_at)
         if latest_utc and (now_utc - latest_utc) >= timedelta(days=interval_days):
@@ -342,7 +399,7 @@ def ensure_fresh_news_every_3_days(db: Session, interval_days: int = 3) -> Dict:
 def get_ai_news_schedule_status(db: Session, interval_days: int = 3) -> Dict:
     total = db.query(Article).count()
     with_images = db.query(Article).filter(Article.image_url != None, Article.image_url != "").count()
-    latest = db.query(Article).order_by(Article.created_at.desc()).first()
+    latest = db.query(Article).order_by(Article.created_at.desc(), Article.id.desc()).first()
 
     last_dt = _to_utc_naive(latest.created_at) if latest and latest.created_at else None
     next_dt = (last_dt + timedelta(days=interval_days)) if last_dt else datetime.utcnow()

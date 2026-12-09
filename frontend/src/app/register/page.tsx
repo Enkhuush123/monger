@@ -4,10 +4,12 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { getApiUrl } from "@/lib/api";
+import { useLanguage } from "@/context/LanguageContext";
 import { ArrowLeft } from "lucide-react";
 
 export default function Register() {
   const router = useRouter();
+  const { t } = useLanguage();
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -58,11 +60,11 @@ export default function Register() {
           </span>
           <span className="text-3xl font-black text-white tracking-tighter">Monger</span>
         </Link>
-        <h2 className="text-2xl font-black tracking-tight text-white">Шинэ Бүртгэл Үүсгэх</h2>
+        <h2 className="text-2xl font-black tracking-tight text-white">{t.auth.createAccount}</h2>
         <p className="mt-2 text-xs text-zinc-400">
-          Эсвэл{" "}
+          {t.auth.orText}{" "}
           <Link href="/login" className="font-bold text-[#03C75A] hover:underline">
-            нэвтрэх
+            {t.auth.orLogin}
           </Link>
         </p>
       </div>
@@ -72,7 +74,7 @@ export default function Register() {
           <form className="space-y-4" onSubmit={handleRegister}>
             <div>
               <label className="block text-xs font-bold text-zinc-400 mb-1.5">
-                И-мэйл хаяг
+                {t.auth.email}
               </label>
               <input
                 type="email"
@@ -86,7 +88,7 @@ export default function Register() {
 
             <div>
               <label className="block text-xs font-bold text-zinc-400 mb-1.5">
-                Хэрэглэгчийн нэр
+                {t.auth.username}
               </label>
               <input
                 type="text"
@@ -100,7 +102,7 @@ export default function Register() {
 
             <div>
               <label className="block text-xs font-bold text-zinc-400 mb-1.5">
-                Нууц үг
+                {t.auth.password}
               </label>
               <input
                 type="password"
@@ -124,14 +126,14 @@ export default function Register() {
                 disabled={loading}
                 className="w-full py-3.5 bg-[#03C75A] hover:bg-[#02b350] text-black font-black text-sm rounded-xl transition shadow-lg shadow-[#03C75A]/25"
               >
-                {loading ? "Бүртгэж байна..." : "Бүртгүүлэх"}
+                {loading ? t.auth.registering : t.auth.registerBtn}
               </button>
             </div>
           </form>
 
           <div className="mt-6 pt-5 border-t border-zinc-800 text-center">
             <Link href="/" className="inline-flex items-center gap-1.5 text-xs text-zinc-500 hover:text-white transition">
-              <ArrowLeft size={14} /> Нүүр хуудас руу буцах
+              <ArrowLeft size={14} /> {t.auth.backHome}
             </Link>
           </div>
         </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLanguage } from "@/context/LanguageContext";
 import {
   CloudSun,
   Sun,
@@ -14,32 +15,22 @@ import {
   Thermometer,
 } from "lucide-react";
 
-interface CityCoord {
-  id: string;
-  name: string;
-  lat: number;
-  lng: number;
-}
-
-const CITIES: CityCoord[] = [
-  { id: "ub", name: "Улаанбаатар", lat: 47.9188, lng: 106.9176 },
-  { id: "darkhan", name: "Дархан", lat: 49.4867, lng: 105.9228 },
-  { id: "erdenet", name: "Эрдэнэт", lat: 49.0278, lng: 104.0444 },
-  { id: "khovsgol", name: "Хөвсгөл", lat: 50.4272, lng: 100.1625 },
+const CITIES = [
+  { id: "ub", lat: 47.9188, lng: 106.9176 },
+  { id: "darkhan", lat: 49.4867, lng: 105.9228 },
+  { id: "erdenet", lat: 49.0278, lng: 104.0444 },
+  { id: "khovsgol", lat: 50.4272, lng: 100.1625 },
 ];
 
-function describeWeatherCode(code: number): {
-  label: string;
-  kind: "sun" | "partly" | "cloud" | "fog" | "rain" | "snow" | "storm";
-} {
-  if (code === 0) return { label: "Цэлмэг", kind: "sun" };
-  if (code === 1 || code === 2) return { label: "Бага зэрэг үүлтэй", kind: "partly" };
-  if (code === 3) return { label: "Үүлэрхэг", kind: "cloud" };
-  if (code === 45 || code === 48) return { label: "Манантай", kind: "fog" };
-  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return { label: "Бороотой", kind: "rain" };
-  if ((code >= 71 && code <= 77) || (code >= 85 && code <= 86)) return { label: "Цас орно", kind: "snow" };
-  if (code >= 95) return { label: "Аянга цахилгаантай", kind: "storm" };
-  return { label: "Бага зэрэг үүлтэй", kind: "partly" };
+function getWeatherKind(code: number): "sun" | "partly" | "cloud" | "fog" | "rain" | "snow" | "storm" {
+  if (code === 0) return "sun";
+  if (code === 1 || code === 2) return "partly";
+  if (code === 3) return "cloud";
+  if (code === 45 || code === 48) return "fog";
+  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return "rain";
+  if ((code >= 71 && code <= 77) || (code >= 85 && code <= 86)) return "snow";
+  if (code >= 95) return "storm";
+  return "partly";
 }
 
 function WeatherIcon({ kind, size = 24 }: { kind: string; size?: number }) {
@@ -64,6 +55,9 @@ function WeatherIcon({ kind, size = 24 }: { kind: string; size?: number }) {
 }
 
 export default function WeatherWidget() {
+  const { t } = useLanguage();
+  const wT = t.weather;
+
   const [cityId, setCityId] = useState<string>("ub");
   const [weather, setWeather] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -99,21 +93,21 @@ export default function WeatherWidget() {
   const currentTemp = hasData ? `${Math.round(weather.current.temperature_2m)}°C` : "--°C";
   const apparentTemp = hasData ? `${Math.round(weather.current.apparent_temperature)}°` : "--";
   const humidity = hasData ? `${weather.current.relative_humidity_2m}%` : "--";
-  const windMs = hasData ? `${(weather.current.wind_speed_10m / 3.6).toFixed(1)} м/с` : "--";
-  const currentMeta = hasData
-    ? describeWeatherCode(weather.current.weather_code ?? 1)
-    : { label: "Ачааллаж байна...", kind: "partly" };
+  const windMs = hasData
+    ? `${(weather.current.wind_speed_10m / 3.6).toFixed(1)} ${wT.windUnit}`
+    : "--";
+  const currentKind = hasData ? getWeatherKind(weather.current.weather_code ?? 1) : "partly";
+  const currentLabel = hasData ? wT.codes[currentKind] : wT.loading;
 
-  const dayLabels = ["Маргааш", "+2 өдөр", "+3 өдөр"];
   const dailyForecast = [1, 2, 3].map((idx, i) => {
     const maxT = weather?.daily?.temperature_2m_max?.[idx];
     const minT = weather?.daily?.temperature_2m_min?.[idx];
     const code = weather?.daily?.weather_code?.[idx] ?? 1;
     return {
-      label: dayLabels[i],
+      label: wT.days[i],
       max: maxT !== undefined ? `${Math.round(maxT)}°` : "--",
       min: minT !== undefined ? `${Math.round(minT)}°` : "--",
-      meta: describeWeatherCode(code),
+      kind: getWeatherKind(code),
     };
   });
 
@@ -127,10 +121,10 @@ export default function WeatherWidget() {
       <div className="flex items-center justify-between mb-3 relative z-10">
         <span className="text-[10px] font-black uppercase tracking-wider text-[#03C75A] flex items-center gap-1.5">
           <span className="w-1.5 h-1.5 rounded-full bg-[#03C75A] animate-pulse" />
-          Шууд Цаг Агаар
+          {wT.liveTitle}
         </span>
         <span className="text-[10px] font-mono text-zinc-500">
-          {loading ? "Шинэчилж байна..." : "Open-Meteo Шууд"}
+          {loading ? wT.updating : wT.sourceLabel}
         </span>
       </div>
 
@@ -147,7 +141,7 @@ export default function WeatherWidget() {
                 : "bg-zinc-950/80 text-zinc-400 hover:text-white border border-zinc-800"
             }`}
           >
-            {city.name}
+            {wT.cities[city.id]}
           </button>
         ))}
       </div>
@@ -156,10 +150,10 @@ export default function WeatherWidget() {
       <div className="flex items-center justify-between mb-4 relative z-10">
         <div>
           <p className="text-4xl font-black text-white tracking-tighter">{currentTemp}</p>
-          <p className="text-emerald-400 font-bold text-xs mt-1">{currentMeta.label}</p>
+          <p className="text-emerald-400 font-bold text-xs mt-1">{currentLabel}</p>
         </div>
         <div className="w-14 h-14 rounded-2xl bg-zinc-950/70 border border-zinc-800 flex items-center justify-center">
-          <WeatherIcon kind={currentMeta.kind} size={30} />
+          <WeatherIcon kind={currentKind} size={30} />
         </div>
       </div>
 
@@ -167,17 +161,17 @@ export default function WeatherWidget() {
       <div className="grid grid-cols-3 gap-2 mb-4 py-2.5 px-3 rounded-2xl bg-zinc-950/60 border border-zinc-800/80 text-[10px] relative z-10">
         <div className="flex flex-col items-center text-center">
           <Thermometer size={12} className="text-[#03C75A] mb-0.5" />
-          <span className="text-zinc-500">Мэдрэгдэх</span>
+          <span className="text-zinc-500">{wT.feelsLike}</span>
           <span className="font-black text-zinc-200">{apparentTemp}</span>
         </div>
         <div className="flex flex-col items-center text-center border-x border-zinc-800">
           <Wind size={12} className="text-sky-400 mb-0.5" />
-          <span className="text-zinc-500">Салхи</span>
+          <span className="text-zinc-500">{wT.wind}</span>
           <span className="font-black text-zinc-200">{windMs}</span>
         </div>
         <div className="flex flex-col items-center text-center">
           <Droplets size={12} className="text-blue-400 mb-0.5" />
-          <span className="text-zinc-500">Чийгшил</span>
+          <span className="text-zinc-500">{wT.humidity}</span>
           <span className="font-black text-zinc-200">{humidity}</span>
         </div>
       </div>
@@ -190,7 +184,7 @@ export default function WeatherWidget() {
             className="bg-zinc-950/50 border border-zinc-800/70 rounded-xl p-2 text-center flex flex-col items-center"
           >
             <span className="text-[10px] text-zinc-500 font-bold mb-1">{day.label}</span>
-            <WeatherIcon kind={day.meta.kind} size={16} />
+            <WeatherIcon kind={day.kind} size={16} />
             <span className="text-[11px] font-black text-white mt-1">
               {day.max} <span className="text-zinc-500 font-medium">/ {day.min}</span>
             </span>

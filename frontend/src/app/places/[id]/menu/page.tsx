@@ -6,6 +6,7 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import QrStandModal from "@/components/QrStandModal";
 import { getApiUrl } from "@/lib/api";
+import { useLanguage } from "@/context/LanguageContext";
 import { DEFAULT_PLACES, PlaceMenuItemData } from "@/lib/fallbackData";
 import {
   ChevronLeft,
@@ -94,7 +95,7 @@ export default function PlaceMenuPage() {
 
   const [place, setPlace] = useState<any>(fallbackPlace);
   const [menuItems, setMenuItems] = useState<PlaceMenuItemData[]>(fallbackPlace.menu_items || []);
-  const [lang, setLang] = useState<Lang>("mn");
+  const { lang, setLang } = useLanguage();
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [isQrOpen, setIsQrOpen] = useState(false);
 

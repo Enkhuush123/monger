@@ -5,6 +5,8 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import { getApiUrl } from "@/lib/api";
 import { DEFAULT_BLOGS } from "@/lib/fallbackData";
+import { useLanguage } from "@/context/LanguageContext";
+import { localizeCategory } from "@/lib/i18n";
 import {
   BookOpen,
   Search,
@@ -18,11 +20,15 @@ import {
   Share2,
   Check,
   Sparkles,
+  Languages,
 } from "lucide-react";
 
 const BLOG_TOPICS = ["Бүгд", "Технологи", "Аялал", "Кофе & Хоол", "Бизнес", "Стартап"];
 
 export default function BlogsDirectoryPage() {
+  const { lang, t } = useLanguage();
+  const bT = t.blogs;
+
   const [posts, setPosts] = useState<any[]>(DEFAULT_BLOGS);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTopic, setSelectedTopic] = useState("Бүгд");
@@ -30,6 +36,10 @@ export default function BlogsDirectoryPage() {
   const [activePost, setActivePost] = useState<any>(null);
   const [likedIds, setLikedIds] = useState<Record<number, boolean>>({});
   const [copiedShare, setCopiedShare] = useState(false);
+
+  const [modalTitle, setModalTitle] = useState("");
+  const [modalContent, setModalContent] = useState("");
+  const [translatingModal, setTranslatingModal] = useState(false);
 
   useEffect(() => {
     setLoading(true);
@@ -46,6 +56,47 @@ export default function BlogsDirectoryPage() {
         setLoading(false);
       });
   }, []);
+
+  useEffect(() => {
+    if (!activePost) return;
+    if (lang === "mn") {
+      setModalTitle(activePost.title);
+      setModalContent(activePost.content);
+      setTranslatingModal(false);
+      return;
+    }
+
+    let cancelled = false;
+    setTranslatingModal(true);
+    setModalTitle(activePost.title);
+    setModalContent(activePost.content);
+
+    Promise.all([
+      fetch("/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: activePost.title || "", targetLang: lang }),
+      }).then((r) => (r.ok ? r.json() : null)),
+      fetch("/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: activePost.content || "", targetLang: lang }),
+      }).then((r) => (r.ok ? r.json() : null)),
+    ])
+      .then(([tRes, cRes]) => {
+        if (cancelled) return;
+        if (tRes?.translated) setModalTitle(tRes.translated);
+        if (cRes?.translated) setModalContent(cRes.translated);
+        setTranslatingModal(false);
+      })
+      .catch(() => {
+        if (!cancelled) setTranslatingModal(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activePost, lang]);
 
   const filtered = posts.filter((p) => {
     const topicMatch =
@@ -104,21 +155,19 @@ export default function BlogsDirectoryPage() {
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 relative z-10">
             <div>
               <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-[#03C75A] bg-[#03C75A]/10 border border-[#03C75A]/25 px-3.5 py-1.5 rounded-full mb-3">
-                <BookOpen size={13} /> Monger Блог • Чөлөөт Нийтлэлчид
+                <BookOpen size={13} /> {bT.badge}
               </span>
               <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
-                Нийтлэл, Туршлага & Зохиогчийн Блогууд
+                {bT.title}
               </h1>
-              <p className="text-xs sm:text-sm text-zinc-400 mt-1">
-                Аялал, технологи, кофе болон бизнесийн бодит түүхүүдийг эндээс бүтнээр нь уншаарай.
-              </p>
+              <p className="text-xs sm:text-sm text-zinc-400 mt-1">{bT.sub}</p>
             </div>
 
             <Link
               href="/write/blog"
               className="inline-flex items-center gap-2 bg-[#03C75A] hover:bg-[#02b350] text-black font-black text-xs px-5 py-3 rounded-full transition shadow-lg shadow-[#03C75A]/25 self-start"
             >
-              <Edit3 size={14} /> Блог бичих / Нээх
+              <Edit3 size={14} /> {bT.writeBtn}
             </Link>
           </div>
 
@@ -128,7 +177,7 @@ export default function BlogsDirectoryPage() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Блогийн гарчиг, зохиогч эсвэл сэдвээр шүүх..."
+              placeholder={bT.searchPlaceholder}
               className="w-full bg-transparent text-white text-xs sm:text-sm focus:outline-none py-2 pr-3"
             />
           </div>
@@ -138,7 +187,7 @@ export default function BlogsDirectoryPage() {
         {uniqueCreators.length > 0 && (
           <div className="mb-6">
             <div className="text-[11px] font-black uppercase tracking-wider text-zinc-500 mb-2.5 flex items-center gap-1.5">
-              <Sparkles size={12} className="text-[#03C75A]" /> Идэвхтэй Зохиогчид
+              <Sparkles size={12} className="text-[#03C75A]" /> {bT.creatorsTitle}
             </div>
             <div className="flex items-center gap-2 overflow-x-auto pb-2">
               {uniqueCreators.map((c) => (
@@ -169,18 +218,18 @@ export default function BlogsDirectoryPage() {
                   : "bg-zinc-900 border border-zinc-800 text-zinc-300 hover:border-zinc-700"
               }`}
             >
-              {topic}
+              {localizeCategory(topic, lang)}
             </button>
           ))}
         </div>
 
         {loading ? (
           <div className="text-center py-16 text-zinc-500 text-sm animate-pulse">
-            Блог нийтлэлүүдийг ачааллаж байна...
+            {bT.loading}
           </div>
         ) : filtered.length === 0 ? (
           <div className="bg-zinc-900/50 border border-zinc-800 rounded-3xl p-12 text-center text-zinc-500 text-sm">
-            Тохирох блог нийтлэл олдсонгүй.
+            {bT.empty}
           </div>
         ) : (
           <div className="space-y-8">
@@ -197,7 +246,7 @@ export default function BlogsDirectoryPage() {
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                   />
                   <span className="absolute top-4 left-4 text-[10px] font-black uppercase bg-[#03C75A] text-black px-3 py-1 rounded-full">
-                    Онцлох Блог • {featuredPost.topic || "Технологи"}
+                    {bT.featuredBadge} • {localizeCategory(featuredPost.topic || "Технологи", lang)}
                   </span>
                 </div>
                 <div className="p-6 sm:p-8 flex flex-col justify-between">
@@ -216,11 +265,15 @@ export default function BlogsDirectoryPage() {
 
                   <div className="flex items-center justify-between pt-4 border-t border-zinc-800">
                     <div className="flex items-center gap-4 text-xs text-zinc-500">
-                      <span className="flex items-center gap-1"><Eye size={13} /> {featuredPost.views || 420}</span>
-                      <span className="flex items-center gap-1"><Clock size={13} /> ~{featuredPost.read_minutes || 4} мин</span>
+                      <span className="flex items-center gap-1">
+                        <Eye size={13} /> {featuredPost.views || 420}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Clock size={13} /> ~{featuredPost.read_minutes || 4} {bT.readMin}
+                      </span>
                     </div>
                     <span className="inline-flex items-center gap-1.5 bg-[#03C75A] text-black font-black text-xs px-4 py-2 rounded-full">
-                      Бүтнээр нь унших <ArrowUpRight size={13} />
+                      {bT.readFullBtn} <ArrowUpRight size={13} />
                     </span>
                   </div>
                 </div>
@@ -251,10 +304,10 @@ export default function BlogsDirectoryPage() {
                           />
                           <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/75 via-transparent to-transparent" />
                           <span className="absolute top-3 left-3 text-[10px] font-black text-[#03C75A] uppercase bg-zinc-950/85 backdrop-blur-md px-2.5 py-1 rounded-full border border-[#03C75A]/30">
-                            {post.topic || "Нийтлэл"}
+                            {localizeCategory(post.topic || "Нийтлэл", lang)}
                           </span>
                           <span className="absolute bottom-2.5 right-3 text-[10px] font-bold text-zinc-200 bg-black/70 px-2 py-0.5 rounded-full">
-                            ~{post.read_minutes || 3} мин
+                            ~{post.read_minutes || 3} {bT.readMin}
                           </span>
                         </div>
 
@@ -281,7 +334,7 @@ export default function BlogsDirectoryPage() {
                           </span>
                         </div>
                         <span className="text-[#03C75A] font-extrabold text-[11px] flex items-center gap-1">
-                          Унших <ArrowUpRight size={13} />
+                          {bT.readShortBtn} <ArrowUpRight size={13} />
                         </span>
                       </div>
                     </article>
@@ -306,7 +359,7 @@ export default function BlogsDirectoryPage() {
             <button
               onClick={() => setActivePost(null)}
               className="sticky top-4 float-right mr-4 mt-4 z-20 p-2 rounded-full bg-zinc-950/90 hover:bg-zinc-800 text-zinc-200 border border-zinc-700"
-              aria-label="Хаах"
+              aria-label="Close"
             >
               <X size={18} />
             </button>
@@ -315,7 +368,7 @@ export default function BlogsDirectoryPage() {
               <div className="h-56 sm:h-72 w-full bg-zinc-950 overflow-hidden">
                 <img
                   src={activePost.image_url}
-                  alt={activePost.title}
+                  alt={modalTitle}
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -324,15 +377,20 @@ export default function BlogsDirectoryPage() {
             <div className="p-6 sm:p-10">
               <div className="flex flex-wrap items-center gap-2 mb-3">
                 <span className="text-[10px] font-black uppercase bg-[#03C75A]/15 text-[#03C75A] border border-[#03C75A]/30 px-3 py-1 rounded-full">
-                  {activePost.topic || "Блог"}
+                  {localizeCategory(activePost.topic || "Блог", lang)}
                 </span>
                 <span className="text-xs text-zinc-400">
-                  ~{activePost.read_minutes || 4} мин уншина
+                  ~{activePost.read_minutes || 4} {bT.readMin}
                 </span>
+                {translatingModal && (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-300 bg-sky-500/10 border border-sky-500/25 px-2.5 py-0.5 rounded-full animate-pulse">
+                    <Languages size={11} /> {bT.translatingNote}
+                  </span>
+                )}
               </div>
 
               <h2 className="text-2xl sm:text-3xl font-black text-white mb-4 leading-tight">
-                {activePost.title}
+                {modalTitle || activePost.title}
               </h2>
 
               <div className="flex flex-wrap items-center justify-between gap-3 pb-5 mb-6 border-b border-zinc-800">
@@ -364,13 +422,13 @@ export default function BlogsDirectoryPage() {
                     className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition"
                   >
                     {copiedShare ? <Check size={13} className="text-[#03C75A]" /> : <Share2 size={13} />}
-                    {copiedShare ? "Хууллаа" : "Хуваалцах"}
+                    {copiedShare ? bT.copiedBtn : bT.shareBtn}
                   </button>
                 </div>
               </div>
 
               <div className="text-zinc-300 text-sm sm:text-base leading-relaxed whitespace-pre-wrap">
-                {activePost.content}
+                {modalContent || activePost.content}
               </div>
             </div>
           </div>

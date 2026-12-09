@@ -7,6 +7,7 @@ import Header from "@/components/Header";
 import QrStandModal from "@/components/QrStandModal";
 import PlacesMap from "@/components/PlacesMap";
 import { getApiUrl } from "@/lib/api";
+import { useLanguage } from "@/context/LanguageContext";
 import { DEFAULT_PLACES } from "@/lib/fallbackData";
 import { 
   Star, MapPin, Phone, Clock, ShieldCheck, ChevronLeft, 
@@ -38,7 +39,12 @@ const UI_TEXT: Record<Lang, any> = {
     submitBtn: "Үнэлгээ илгээх",
     submitting: "Илгээж байна...",
     success: "Таны сэтгэгдэл амжилттай нийтлэгдлээ!",
-    noReviews: "Одоогоор сэтгэгдэл алга байна. Та хамгийн анхны үнэлгээг үлдээгээрэй!"
+    noReviews: "Одоогоор сэтгэгдэл алга байна. Та хамгийн анхны үнэлгээг үлдээгээрэй!",
+    viewMenu: "📱 4 Хэлтэй Меню Үзэх",
+    qrStand: "🖨️ Ширээний QR Авах",
+    featuredMenu: "Онцлох Цэс & Үнэ",
+    viewAllMenu: "Бүх цэсийг үзэх",
+    mapDirections: "Байршил & Зам Заах (Сансрын / Гудамжны зураг)"
   },
   ko: {
     back: "플레이스 목록으로",
@@ -54,7 +60,12 @@ const UI_TEXT: Record<Lang, any> = {
     submitBtn: "리뷰 등록하기",
     submitting: "등록 중...",
     success: "리뷰가 성공적으로 등록되었습니다!",
-    noReviews: "아직 등록된 리뷰가 없습니다. 첫 번째 리뷰어가 되어보세요!"
+    noReviews: "아직 등록된 리뷰가 없습니다. 첫 번째 리뷰어가 되어보세요!",
+    viewMenu: "📱 4개국어 디지털 메뉴",
+    qrStand: "🖨️ 테이블 QR 받기",
+    featuredMenu: "대표 메뉴 & 가격",
+    viewAllMenu: "전체 메뉴 보기",
+    mapDirections: "위치 및 길찾기 (위성 / 일반 지도)"
   },
   en: {
     back: "Back to All Places",
@@ -70,7 +81,12 @@ const UI_TEXT: Record<Lang, any> = {
     submitBtn: "Post Review",
     submitting: "Submitting...",
     success: "Your review was posted successfully!",
-    noReviews: "No reviews yet. Be the first to leave feedback!"
+    noReviews: "No reviews yet. Be the first to leave feedback!",
+    viewMenu: "📱 4-Language Digital Menu",
+    qrStand: "🖨️ Get Table QR",
+    featuredMenu: "Featured Menu & Prices",
+    viewAllMenu: "View Full Menu",
+    mapDirections: "Location & Directions (Satellite / Street View)"
   },
   ja: {
     back: "スポット一覧へ戻る",
@@ -86,7 +102,12 @@ const UI_TEXT: Record<Lang, any> = {
     submitBtn: "口コミを投稿",
     submitting: "送信中...",
     success: "口コミを投稿しました！",
-    noReviews: "まだ口コミがありません。最初の投稿者になりましょう！"
+    noReviews: "まだ口コミがありません。最初の投稿者になりましょう！",
+    viewMenu: "📱 4言語デジタルメニュー",
+    qrStand: "🖨️ テーブルQRコード",
+    featuredMenu: "おすすめメニュー＆料金",
+    viewAllMenu: "全メニューを見る",
+    mapDirections: "場所・ルート案内（航空写真・地図）"
   }
 };
 
@@ -160,7 +181,7 @@ export default function PlaceDetailPage() {
 
   const [place, setPlace] = useState<any>(fallbackPlace);
   const [loading, setLoading] = useState(false);
-  const [lang, setLang] = useState<Lang>("mn");
+  const { lang, setLang } = useLanguage();
   const [isLangDropdownOpen, setIsLangDropdownOpen] = useState(false);
   const [isQrOpen, setIsQrOpen] = useState(false);
   const [menuItems, setMenuItems] = useState<any[]>(fallbackPlace.menu_items || []);
@@ -449,14 +470,14 @@ export default function PlaceDetailPage() {
                 className="flex items-center gap-2 bg-[#03C75A] hover:bg-[#02b350] text-black font-extrabold px-6 py-3 rounded-xl text-xs transition shadow-lg shadow-[#03C75A]/20"
               >
                 <Utensils size={14} />
-                📱 4 Хэлтэй Меню Үзэх
+                {t.viewMenu}
               </Link>
               <button
                 onClick={() => setIsQrOpen(true)}
                 className="flex items-center gap-2 bg-emerald-500/10 hover:bg-emerald-500/20 text-[#03C75A] font-bold px-5 py-3 rounded-xl text-xs transition border border-emerald-500/30"
               >
                 <QrCode size={14} />
-                🖨️ Ширээний QR Авах
+                {t.qrStand}
               </button>
               {place.phone && (
                 <a
@@ -484,13 +505,13 @@ export default function PlaceDetailPage() {
             <div className="flex items-center justify-between mb-5 pb-3 border-b border-zinc-800">
               <h3 className="font-black text-lg text-white flex items-center gap-2">
                 <Utensils size={18} className="text-[#03C75A]" />
-                Онцлох Цэс & Үнэ
+                {t.featuredMenu}
               </h3>
               <Link
                 href={`/places/${place.id}/menu`}
                 className="text-xs font-extrabold text-[#03C75A] hover:underline flex items-center gap-1"
               >
-                Бүх цэсийг үзэх ({menuItems.length}) →
+                {t.viewAllMenu} ({menuItems.length}) →
               </Link>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -531,7 +552,7 @@ export default function PlaceDetailPage() {
           <div className="flex items-center justify-between border-b border-zinc-800 pb-3 mb-4">
             <h3 className="font-extrabold text-xl text-white flex items-center gap-2">
               <MapPin size={20} className="text-[#03C75A]" />
-              Байршил & Зам Заах (Сансрын / Гудамжны зураг)
+              {t.mapDirections}
             </h3>
           </div>
           <PlacesMap places={[place]} lang={lang} compact={true} />

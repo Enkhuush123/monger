@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import Header from "@/components/Header";
 import { getApiUrl } from "@/lib/api";
+import { useLanguage } from "@/context/LanguageContext";
 import { DEFAULT_PLACES } from "@/lib/fallbackData";
 import {
   Sparkles,
@@ -128,7 +129,7 @@ function buildFallbackPlan(lang: Lang, days: number, style: string, query: strin
 }
 
 export default function ConciergePage() {
-  const [lang, setLang] = useState<Lang>("mn");
+  const { lang, setLang, t } = useLanguage();
   const [days, setDays] = useState<number>(1);
   const [style, setStyle] = useState<string>("all");
   const [query, setQuery] = useState<string>("");
@@ -164,9 +165,9 @@ export default function ConciergePage() {
   };
 
   useEffect(() => {
-    generatePlan("", lang, days, style);
+    generatePlan(query, lang, days, style);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [lang]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -184,7 +185,7 @@ export default function ConciergePage() {
 
           <div className="flex flex-wrap items-center justify-between gap-4 mb-5 relative z-10">
             <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-[#03C75A] bg-[#03C75A]/10 border border-[#03C75A]/25 px-3.5 py-1.5 rounded-full">
-              <Sparkles size={13} /> Monger AI Аяллын Хөтөч
+              <Sparkles size={13} /> {t.concierge.badge}
             </span>
 
             {/* Language Pills */}
@@ -210,10 +211,10 @@ export default function ConciergePage() {
           </div>
 
           <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight mb-2 relative z-10">
-            Улаанбаатарт Хаашаа Орох Вэ?
+            {t.concierge.title}
           </h1>
           <p className="text-xs sm:text-sm text-zinc-400 max-w-2xl mb-6 relative z-10">
-            Баталгаажсан SmartPlace газрууд, бодит үнэлгээ болон 4 хэлтэй QR цэсэн дээр тулгуурлан таны хувийн маршрутыг хормын дотор зохионо.
+            {t.concierge.sub}
           </p>
 
           {/* Controls */}
@@ -233,7 +234,7 @@ export default function ConciergePage() {
                       : "bg-zinc-950 text-zinc-300 border-zinc-800 hover:border-zinc-700"
                   }`}
                 >
-                  {d} Өдөр
+                  {d} {t.concierge.dayLabel}
                 </button>
               ))}
 
@@ -263,7 +264,7 @@ export default function ConciergePage() {
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Жишээ: Кофе, музей, жазз, монгол хоол..."
+                placeholder={t.concierge.inputPlaceholder}
                 className="flex-1 px-4 py-3 rounded-2xl bg-zinc-950 border border-zinc-800 text-xs sm:text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#03C75A]"
               />
               <button
@@ -272,7 +273,7 @@ export default function ConciergePage() {
                 className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#03C75A] hover:bg-[#02b350] text-black font-black text-xs rounded-2xl transition shadow-lg shadow-[#03C75A]/20"
               >
                 <Send size={14} />
-                {loading ? "Боловсруулж байна..." : "Маршрут Үүсгэх"}
+                {loading ? t.concierge.generating : t.concierge.generateBtn}
               </button>
             </div>
 
@@ -310,7 +311,7 @@ export default function ConciergePage() {
                 <Wallet size={18} className="text-[#03C75A]" />
                 <div>
                   <span className="text-[10px] font-bold uppercase text-zinc-500 block">
-                    Тооцоолсон төсөв
+                    {t.concierge.budgetLabel}
                   </span>
                   <span className="text-sm font-black text-white">
                     ~{(plan.estimated_budget_mnt || 145000).toLocaleString()} ₮
@@ -342,7 +343,7 @@ export default function ConciergePage() {
                   >
                     <div className="flex md:flex-col items-center md:items-start gap-2 md:w-28 flex-shrink-0">
                       <span className="text-[10px] font-black uppercase bg-[#03C75A] text-black px-2.5 py-0.5 rounded-full">
-                        Өдөр {stop.day}
+                        {t.concierge.dayLabel} {stop.day}
                       </span>
                       <span className="flex items-center gap-1 text-sm font-black text-white font-mono">
                         <Clock size={14} className="text-[#03C75A]" />
@@ -393,13 +394,13 @@ export default function ConciergePage() {
                         href={`/places/${pl.id}`}
                         className="flex items-center justify-center gap-1.5 bg-[#03C75A] hover:bg-[#02b350] text-black font-black text-xs px-4 py-2.5 rounded-xl transition"
                       >
-                        Үзэх <ArrowUpRight size={13} />
+                        {t.concierge.viewBtn} <ArrowUpRight size={13} />
                       </Link>
                       <Link
                         href={`/places/${pl.id}/menu`}
                         className="flex items-center justify-center gap-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs px-4 py-2.5 rounded-xl border border-zinc-700 transition"
                       >
-                        <Utensils size={12} /> QR Цэс
+                        <Utensils size={12} /> {t.concierge.qrMenuBtn}
                       </Link>
                     </div>
                   </div>

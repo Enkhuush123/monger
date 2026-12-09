@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { QRCodeSVG } from "qrcode.react";
+import { useLanguage } from "@/context/LanguageContext";
 import { X, Printer, Copy, Check, QrCode, ShieldCheck, Sparkles } from "lucide-react";
 
 interface QrStandModalProps {
@@ -17,6 +18,7 @@ interface QrStandModalProps {
 }
 
 export default function QrStandModal({ isOpen, onClose, place }: QrStandModalProps) {
+  const { lang } = useLanguage();
   const [copied, setCopied] = useState(false);
   const [menuUrl, setMenuUrl] = useState(`https://monger.mn/places/${place.id}/menu`);
 
@@ -146,7 +148,7 @@ export default function QrStandModal({ isOpen, onClose, place }: QrStandModalPro
             className="flex items-center justify-center gap-2 bg-[#03C75A] hover:bg-[#02b350] text-black font-black text-xs py-3 rounded-xl transition shadow-lg shadow-[#03C75A]/20"
           >
             <Printer size={15} />
-            Хэвлэх / PDF
+            {lang === "ko" ? "인쇄 / PDF" : lang === "en" ? "Print / PDF" : lang === "ja" ? "印刷 / PDF" : "Хэвлэх / PDF"}
           </button>
 
           <button
@@ -154,7 +156,9 @@ export default function QrStandModal({ isOpen, onClose, place }: QrStandModalPro
             className="flex items-center justify-center gap-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold text-xs py-3 rounded-xl border border-zinc-700 transition"
           >
             {copied ? <Check size={15} className="text-[#03C75A]" /> : <Copy size={15} />}
-            {copied ? "Хуулагдлаа!" : "Линк хуулах"}
+            {copied
+              ? lang === "ko" ? "복사됨!" : lang === "en" ? "Copied!" : lang === "ja" ? "コピー完了" : "Хуулагдлаа!"
+              : lang === "ko" ? "링크 복사" : lang === "en" ? "Copy Link" : lang === "ja" ? "リンクコピー" : "Линк хуулах"}
           </button>
         </div>
       </div>

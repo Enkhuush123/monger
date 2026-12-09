@@ -4,6 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import Header from "@/components/Header";
 import { getApiUrl } from "@/lib/api";
+import { useLanguage } from "@/context/LanguageContext";
+import { Lang } from "@/lib/i18n";
 import ImageUpload from "@/components/ImageUpload";
 import { Megaphone, CheckCircle, ShieldCheck, Sparkles, ArrowRight, QrCode, ChevronLeft } from "lucide-react";
 
@@ -31,7 +33,121 @@ const AD_TYPES = [
   }
 ];
 
+const AD_TYPES_BY_LANG: Record<Lang, { id: string; title: string; price: number; desc: string; badge: string }[]> = {
+  mn: AD_TYPES,
+  ko: [
+    { id: "home_banner", title: "홈 화면 메인 상단 배너", price: 15000, desc: "Monger 방문자 모두에게 가장 먼저 노출되는 고효율 메인 배너 위치입니다.", badge: "최다 노출" },
+    { id: "search_top", title: "검색 키워드 스폰서 상단 노출", price: 10000, desc: "사용자가 관련 키워드를 검색할 때 최상단에 노출되는 타겟형 광고입니다.", badge: "높은 전환율" },
+    { id: "sidebar", title: "오른쪽 사이드바 추천 광고", price: 7000, desc: "날씨 및 인기 검색어 옆에 상시 노출되는 합리적인 가격의 배너입니다.", badge: "가성비" },
+  ],
+  en: [
+    { id: "home_banner", title: "Homepage Hero Sponsor Banner", price: 15000, desc: "High-visibility spotlight banner seen first by every visitor on Monger.", badge: "Most Viewed" },
+    { id: "search_top", title: "Sponsored Search Top Result", price: 10000, desc: "Targeted ad pinned above organic search results for your chosen keyword.", badge: "High Conversion" },
+    { id: "sidebar", title: "Sidebar Featured Slot", price: 7000, desc: "Always-on banner placed next to live weather and trending keywords.", badge: "Best Value" },
+  ],
+  ja: [
+    { id: "home_banner", title: "トップページ メインバナー", price: 15000, desc: "Monger訪問者全員の目に入る高効果スポットライトバナー枠。", badge: "最多閲覧" },
+    { id: "search_top", title: "検索結果 スポンサー最上位枠", price: 10000, desc: "指定キーワードの検索結果トップに表示されるターゲット広告。", badge: "高コンバージョン" },
+    { id: "sidebar", title: "サイドバー 注目バナー", price: 7000, desc: "天気・急上昇ワードの横に常時表示されるお得な広告枠。", badge: "コスパ抜群" },
+  ],
+};
+
+const ADS_CREATE_TEXT: Record<Lang, {
+  heroTitle: string;
+  heroSub: string;
+  step1: string;
+  perDay: string;
+  step2: string;
+  adTitleLabel: string;
+  adDescLabel: string;
+  urlLabel: string;
+  imageLabel: string;
+  keywordLabel: string;
+  phoneLabel: string;
+  durationLabel: string;
+  dayUnit: string;
+  totalLabel: string;
+  preparing: string;
+  payBtn: string;
+}> = {
+  mn: {
+    heroTitle: "Бизнесээ Олон Нийтэд Хүргэх",
+    heroSub: "QPay-ээр хэдхэн хоромд төлбөрөө хийж, Monger-ийн өдөр тутмын идэвхтэй уншигчдад бүтээгдэхүүн, үйлчилгээгээ танилцуул.",
+    step1: "1. Зар байршуулах төрлөө сонгоно уу",
+    perDay: "/өдөр",
+    step2: "2. Зарын мэдээллээ оруулна уу",
+    adTitleLabel: "Зарын гарчиг *",
+    adDescLabel: "Богино тайлбар",
+    urlLabel: "Очих веб линк эсвэл Фэйсбүүк хуудас *",
+    imageLabel: "Баннер сурталчилгааны зураг (Утас эсвэл Компьютерээс)",
+    keywordLabel: "Зорилтот хайлтын түлхүүр үг (Түлхүүр үгээр хайхад гарч ирнэ)",
+    phoneLabel: "Холбоо барих утасны дугаар",
+    durationLabel: "Байрших хугацаа (Хоногоор)",
+    dayUnit: "хоног",
+    totalLabel: "Нийт төлөх дүн:",
+    preparing: "Бэлтгэж байна...",
+    payBtn: "QPay-ээр Төлөх & Идэвхжүүлэх",
+  },
+  ko: {
+    heroTitle: "수천 명의 사용자에게 비즈니스 홍보하기",
+    heroSub: "QPay로 간편하게 결제하고 Monger의 일일 활성 독자 및 여행객에게 브랜드와 매장을 소개하세요.",
+    step1: "1. 광고 노출 위치 선택",
+    perDay: "/일",
+    step2: "2. 광고 세부 정보 입력",
+    adTitleLabel: "광고 제목 *",
+    adDescLabel: "짧은 설명",
+    urlLabel: "연결 웹사이트 또는 SNS 링크 *",
+    imageLabel: "배너 이미지 (휴대폰/PC 업로드)",
+    keywordLabel: "타겟 검색 키워드 (검색 시 상단 노출)",
+    phoneLabel: "연락처 전화번호",
+    durationLabel: "노출 기간 (일수)",
+    dayUnit: "일",
+    totalLabel: "총 결제 금액:",
+    preparing: "처리 중...",
+    payBtn: "QPay 결제 및 즉시 활성화",
+  },
+  en: {
+    heroTitle: "Reach Thousands Across Mongolia",
+    heroSub: "Pay in seconds via QPay and showcase your business to Monger's daily readers and international travelers.",
+    step1: "1. Choose Ad Placement",
+    perDay: "/day",
+    step2: "2. Campaign Details",
+    adTitleLabel: "Ad Headline *",
+    adDescLabel: "Short Description",
+    urlLabel: "Destination Website or Social Link *",
+    imageLabel: "Banner Image (Upload from Phone or PC)",
+    keywordLabel: "Target Search Keyword (Appears at top of matching searches)",
+    phoneLabel: "Contact Phone Number",
+    durationLabel: "Campaign Duration (Days)",
+    dayUnit: "days",
+    totalLabel: "Total Due:",
+    preparing: "Preparing...",
+    payBtn: "Pay with QPay & Activate",
+  },
+  ja: {
+    heroTitle: "モンゴルのユーザーへビジネスを発信",
+    heroSub: "QPayで数秒決済し、Mongerのアクティブ読者や観光客へ貴社の商品・サービスを届けましょう。",
+    step1: "1. 広告掲載枠を選択",
+    perDay: "/日",
+    step2: "2. 広告内容を入力",
+    adTitleLabel: "広告タイトル *",
+    adDescLabel: "簡単な説明",
+    urlLabel: "リンク先URL・SNSページ *",
+    imageLabel: "バナー画像（スマホ・PCからアップロード）",
+    keywordLabel: "ターゲット検索キーワード",
+    phoneLabel: "連絡先電話番号",
+    durationLabel: "掲載期間（日数）",
+    dayUnit: "日",
+    totalLabel: "お支払い合計:",
+    preparing: "準備中...",
+    payBtn: "QPayで支払って有効化",
+  },
+};
+
 export default function CreateAdPage() {
+  const { lang } = useLanguage();
+  const ac = ADS_CREATE_TEXT[lang];
+  const adTypes = AD_TYPES_BY_LANG[lang];
   const [selectedType, setSelectedType] = useState("home_banner");
   const [days, setDays] = useState(3);
   const [title, setTitle] = useState("");
@@ -113,10 +229,10 @@ export default function CreateAdPage() {
             <Sparkles size={14} /> Monger Ads Self-Serve Platform
           </div>
           <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight mb-3">
-            Бизнесээ Олон Нийтэд Хүргэх
+            {ac.heroTitle}
           </h1>
           <p className="text-zinc-400 text-sm max-w-xl mx-auto leading-relaxed">
-            QPay-ээр хэдхэн хоромд төлбөрөө хийж, Monger-ийн өдөр тутмын идэвхтэй уншигчдад бүтээгдэхүүн, үйлчилгээгээ танилцуул.
+            {ac.heroSub}
           </p>
         </div>
 
@@ -205,28 +321,28 @@ export default function CreateAdPage() {
             {/* Step 1: Select Type */}
             <div>
               <label className="block text-sm font-black text-white mb-3">
-                1. Зар байршуулах төрлөө сонгоно уу
+                {ac.step1}
               </label>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {AD_TYPES.map((t) => (
+                {adTypes.map((adType) => (
                   <div
-                    key={t.id}
-                    onClick={() => setSelectedType(t.id)}
+                    key={adType.id}
+                    onClick={() => setSelectedType(adType.id)}
                     className={`cursor-pointer p-5 rounded-2xl border transition-all ${
-                      selectedType === t.id
+                      selectedType === adType.id
                         ? "border-[#03C75A] bg-[#03C75A]/10 shadow-lg shadow-[#03C75A]/10 scale-102"
                         : "border-zinc-800 bg-zinc-950/60 hover:border-zinc-700"
                     }`}
                   >
                     <div className="flex justify-between items-start mb-2">
                       <span className="text-[10px] font-bold bg-zinc-800 px-2 py-0.5 rounded border border-zinc-700 text-[#03C75A]">
-                        {t.badge}
+                        {adType.badge}
                       </span>
                     </div>
-                    <h4 className="font-bold text-white text-sm mb-1">{t.title}</h4>
-                    <p className="text-xs text-zinc-400 mb-4 leading-relaxed">{t.desc}</p>
+                    <h4 className="font-bold text-white text-sm mb-1">{adType.title}</h4>
+                    <p className="text-xs text-zinc-400 mb-4 leading-relaxed">{adType.desc}</p>
                     <div className="text-[#03C75A] font-black text-lg">
-                      {t.price.toLocaleString()} ₮ <span className="text-xs font-normal text-zinc-500">/өдөр</span>
+                      {adType.price.toLocaleString()} ₮ <span className="text-xs font-normal text-zinc-500">{ac.perDay}</span>
                     </div>
                   </div>
                 ))}
@@ -236,12 +352,12 @@ export default function CreateAdPage() {
             {/* Step 2: Details */}
             <div className="space-y-4">
               <label className="block text-sm font-black text-white">
-                2. Зарын мэдээллээ оруулна уу
+                {ac.step2}
               </label>
 
               <div>
                 <label className="block text-xs font-bold text-zinc-400 mb-1">
-                  Зарын гарчиг *
+                  {ac.adTitleLabel}
                 </label>
                 <input
                   type="text"
@@ -255,7 +371,7 @@ export default function CreateAdPage() {
 
               <div>
                 <label className="block text-xs font-bold text-zinc-400 mb-1">
-                  Богино тайлбар
+                  {ac.adDescLabel}
                 </label>
                 <textarea
                   rows={2}
@@ -268,7 +384,7 @@ export default function CreateAdPage() {
 
               <div>
                 <label className="block text-xs font-bold text-zinc-400 mb-1">
-                  Очих веб линк эсвэл Фэйсбүүк хуудас *
+                  {ac.urlLabel}
                 </label>
                 <input
                   type="url"
@@ -284,14 +400,14 @@ export default function CreateAdPage() {
                 <ImageUpload
                   initialUrl={imageUrl}
                   onUploadSuccess={(url) => setImageUrl(url)}
-                  label="Баннер сурталчилгааны зураг (Утас эсвэл Компьютерээс)"
+                  label={ac.imageLabel}
                 />
               </div>
 
               {selectedType === "search_top" && (
                 <div>
                   <label className="block text-xs font-bold text-zinc-400 mb-1">
-                    Зорилтот хайлтын түлхүүр үг (Түлхүүр үгээр хайхад гарч ирнэ)
+                    {ac.keywordLabel}
                   </label>
                   <input
                     type="text"
@@ -306,7 +422,7 @@ export default function CreateAdPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-zinc-400 mb-1">
-                    Холбоо барих утасны дугаар
+                    {ac.phoneLabel}
                   </label>
                   <input
                     type="tel"
@@ -318,18 +434,18 @@ export default function CreateAdPage() {
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-zinc-400 mb-1">
-                    Байрших хугацаа (Хоногоор)
+                    {ac.durationLabel}
                   </label>
                   <select
                     value={days}
                     onChange={(e) => setDays(Number(e.target.value))}
                     className="w-full px-4 py-3 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-[#03C75A] transition"
                   >
-                    <option value={1}>1 хоног</option>
-                    <option value={3}>3 хоног (Зөвлөмж)</option>
-                    <option value={7}>7 хоног (1 долоо хоног)</option>
-                    <option value={14}>14 хоног (2 долоо хоног)</option>
-                    <option value={30}>30 хоног (1 сар)</option>
+                    <option value={1}>1 {ac.dayUnit}</option>
+                    <option value={3}>3 {ac.dayUnit}</option>
+                    <option value={7}>7 {ac.dayUnit}</option>
+                    <option value={14}>14 {ac.dayUnit}</option>
+                    <option value={30}>30 {ac.dayUnit}</option>
                   </select>
                 </div>
               </div>
@@ -338,12 +454,12 @@ export default function CreateAdPage() {
             {/* Price Summary & Submit */}
             <div className="pt-6 border-t border-zinc-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
-                <span className="text-xs text-zinc-500 font-bold block">Нийт төлөх дүн:</span>
+                <span className="text-xs text-zinc-500 font-bold block">{ac.totalLabel}</span>
                 <span className="text-3xl font-black text-[#03C75A]">
                   {totalPrice.toLocaleString()} ₮
                 </span>
                 <span className="text-[11px] text-zinc-500 block">
-                  ({currentRate.toLocaleString()} ₮ × {days} хоног)
+                  ({currentRate.toLocaleString()} ₮ × {days} {ac.dayUnit})
                 </span>
               </div>
 
@@ -352,7 +468,7 @@ export default function CreateAdPage() {
                 disabled={loading}
                 className="px-8 py-4 bg-[#03C75A] hover:bg-[#02b350] text-black font-black text-sm rounded-2xl transition shadow-lg shadow-[#03C75A]/25 flex items-center justify-center gap-2"
               >
-                {loading ? "Бэлтгэж байна..." : "QPay-ээр Төлөх & Идэвхжүүлэх"}
+                {loading ? ac.preparing : ac.payBtn}
                 <ArrowRight size={18} />
               </button>
             </div>

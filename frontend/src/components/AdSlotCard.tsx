@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { getApiUrl } from "@/lib/api";
+import { useLanguage } from "@/context/LanguageContext";
 import { ExternalLink, Megaphone } from "lucide-react";
 
 interface AdSlotCardProps {
@@ -17,6 +18,9 @@ interface AdSlotCardProps {
 }
 
 export default function AdSlotCard({ ad, variant = "banner" }: AdSlotCardProps) {
+  const { t } = useLanguage();
+  const adT = t.ads;
+
   const handleTrackClick = () => {
     if (!ad?.id || ad.id <= 0) return;
     fetch(getApiUrl(`/api/v1/ads/${ad.id}/click`), { method: "POST" }).catch(() => {});
@@ -29,7 +33,7 @@ export default function AdSlotCard({ ad, variant = "banner" }: AdSlotCardProps) 
       <div className="bg-gradient-to-br from-zinc-900 via-zinc-900/95 to-emerald-950/30 border border-emerald-500/30 rounded-3xl p-5 shadow-xl overflow-hidden group hover:border-[#03C75A]/60 transition">
         <div className="flex items-center justify-between gap-2 mb-3">
           <span className="text-[10px] font-black uppercase tracking-wider bg-[#03C75A] text-black px-2.5 py-0.5 rounded-full">
-            Ивээн тэтгэсэн • Ad
+            {adT.sponsoredBadge}
           </span>
           <Megaphone size={14} className="text-[#03C75A]" />
         </div>
@@ -58,7 +62,7 @@ export default function AdSlotCard({ ad, variant = "banner" }: AdSlotCardProps) 
             onClick={handleTrackClick}
             className="w-full inline-flex items-center justify-center gap-1.5 bg-[#03C75A] hover:bg-[#02b350] text-black font-black text-xs py-2.5 px-4 rounded-xl transition shadow-md shadow-[#03C75A]/20"
           >
-            Дэлгэрэнгүй <ExternalLink size={13} />
+            {adT.shortDetailsBtn} <ExternalLink size={13} />
           </a>
         ) : (
           <Link
@@ -66,7 +70,7 @@ export default function AdSlotCard({ ad, variant = "banner" }: AdSlotCardProps) 
             onClick={handleTrackClick}
             className="w-full inline-flex items-center justify-center gap-1.5 bg-[#03C75A] hover:bg-[#02b350] text-black font-black text-xs py-2.5 px-4 rounded-xl transition shadow-md shadow-[#03C75A]/20"
           >
-            Дэлгэрэнгүй <ExternalLink size={13} />
+            {adT.shortDetailsBtn} <ExternalLink size={13} />
           </Link>
         )}
       </div>
@@ -85,7 +89,7 @@ export default function AdSlotCard({ ad, variant = "banner" }: AdSlotCardProps) 
           <div className="min-w-0">
             <div className="flex items-center gap-2 mb-1">
               <span className="text-[10px] font-black uppercase bg-amber-400 text-black px-2 py-0.5 rounded-full">
-                Хайлтын Ивээн Тэтгэсэн • Ad
+                {adT.searchBadge}
               </span>
             </div>
             <h4 className="font-black text-sm sm:text-base text-white truncate group-hover:text-amber-300 transition">
@@ -104,7 +108,7 @@ export default function AdSlotCard({ ad, variant = "banner" }: AdSlotCardProps) 
             onClick={handleTrackClick}
             className="inline-flex items-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-black font-black text-xs px-4 py-2.5 rounded-xl flex-shrink-0 transition"
           >
-            Үзэх <ExternalLink size={13} />
+            {adT.viewBtn} <ExternalLink size={13} />
           </a>
         ) : (
           <Link
@@ -112,7 +116,7 @@ export default function AdSlotCard({ ad, variant = "banner" }: AdSlotCardProps) 
             onClick={handleTrackClick}
             className="inline-flex items-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-black font-black text-xs px-4 py-2.5 rounded-xl flex-shrink-0 transition"
           >
-            Үзэх <ExternalLink size={13} />
+            {adT.viewBtn} <ExternalLink size={13} />
           </Link>
         )}
       </div>
@@ -127,9 +131,9 @@ export default function AdSlotCard({ ad, variant = "banner" }: AdSlotCardProps) 
         <div className="flex-1">
           <div className="flex items-center gap-2 mb-2.5">
             <span className="text-[10px] font-black uppercase tracking-wider bg-[#03C75A] text-black px-2.5 py-0.5 rounded-full shadow-sm">
-              Ивээн тэтгэсэн • Ad
+              {adT.sponsoredBadge}
             </span>
-            <span className="text-xs text-zinc-400 font-medium">Албан ёсны сурталчилгаа</span>
+            <span className="text-xs text-zinc-400 font-medium">{adT.officialLabel}</span>
           </div>
           <h3 className="text-xl sm:text-2xl font-black text-white mb-2 group-hover:text-[#03C75A] transition">
             {ad.title}
@@ -147,7 +151,7 @@ export default function AdSlotCard({ ad, variant = "banner" }: AdSlotCardProps) 
               onClick={handleTrackClick}
               className="inline-flex items-center gap-2 bg-[#03C75A] hover:bg-[#02b350] text-black text-xs font-black px-5 py-2.5 rounded-xl transition shadow-lg shadow-[#03C75A]/25"
             >
-              Дэлгэрэнгүй үзэх <ExternalLink size={14} />
+              {adT.detailsBtn} <ExternalLink size={14} />
             </a>
           ) : (
             <Link
@@ -155,7 +159,7 @@ export default function AdSlotCard({ ad, variant = "banner" }: AdSlotCardProps) 
               onClick={handleTrackClick}
               className="inline-flex items-center gap-2 bg-[#03C75A] hover:bg-[#02b350] text-black text-xs font-black px-5 py-2.5 rounded-xl transition shadow-lg shadow-[#03C75A]/25"
             >
-              Дэлгэрэнгүй үзэх <ExternalLink size={14} />
+              {adT.detailsBtn} <ExternalLink size={14} />
             </Link>
           )}
         </div>
