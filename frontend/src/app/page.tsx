@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Header from '@/components/Header';
 import Hero3D from '@/components/Hero3D';
 import TrendingWidget from '@/components/TrendingWidget';
+import AdSlotCard from '@/components/AdSlotCard';
 import { getApiUrl } from '@/lib/api';
 import { DEFAULT_ARTICLES, DEFAULT_PLACES, DEFAULT_BLOGS, DEFAULT_PRIMARY_AD } from '@/lib/fallbackData';
 import { 
@@ -43,14 +44,26 @@ export default async function Home(props: { searchParams: Promise<{ q?: string }
     allBlogs = DEFAULT_BLOGS;
   }
 
-  // 3. Fetch Active Ads
-  let homeAds = [];
+  // 3. Fetch Active Ads (Home Banner, Search Top, Sidebar)
+  let homeAds: any[] = [];
+  let searchTopAds: any[] = [];
+  let sidebarAds: any[] = [];
   try {
     const res = await fetch(getApiUrl("/api/v1/ads/active?ad_type=home_banner"), { cache: 'no-store' });
     if (res.ok) homeAds = await res.json();
   } catch (e) {
     console.warn("Ads fallback mode:", e);
   }
+  if (q) {
+    try {
+      const sRes = await fetch(getApiUrl(`/api/v1/ads/active?ad_type=search_top&keyword=${encodeURIComponent(q)}`), { cache: 'no-store' });
+      if (sRes.ok) searchTopAds = await sRes.json();
+    } catch {}
+  }
+  try {
+    const sbRes = await fetch(getApiUrl("/api/v1/ads/active?ad_type=sidebar"), { cache: 'no-store' });
+    if (sbRes.ok) sidebarAds = await sbRes.json();
+  } catch {}
   if (!homeAds || homeAds.length === 0) {
     homeAds = [DEFAULT_PRIMARY_AD];
   }
@@ -68,6 +81,8 @@ export default async function Home(props: { searchParams: Promise<{ q?: string }
   }
 
   const primaryAd = homeAds.length > 0 ? homeAds[0] : null;
+  const searchTopAd = searchTopAds.length > 0 ? searchTopAds[0] : null;
+  const sidebarAd = sidebarAds.length > 0 ? sidebarAds[0] : null;
 
   return (
     <div className="min-h-screen bg-[#070b09] text-zinc-100 font-sans selection:bg-[#03C75A] selection:text-black">
@@ -103,44 +118,7 @@ export default async function Home(props: { searchParams: Promise<{ q?: string }
 
           {/* SPONSORED BANNER (Naver Style Power Ad) */}
           {primaryAd ? (
-            <div className="relative bg-gradient-to-r from-zinc-900 via-zinc-900/90 to-emerald-950/30 border border-emerald-500/30 rounded-3xl p-6 sm:p-7 shadow-2xl overflow-hidden group hover:border-[#03C75A]/60 transition-all duration-300">
-              <div className="absolute -top-12 -right-12 w-48 h-48 bg-[#03C75A]/15 blur-3xl pointer-events-none" />
-
-              <div className="flex flex-col md:flex-row items-center justify-between gap-6 relative z-10">
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-2.5">
-                    <span className="text-[10px] font-black uppercase tracking-wider bg-[#03C75A] text-black px-2.5 py-0.5 rounded-full shadow-sm">
-                      Ивээн тэтгэсэн • Ad
-                    </span>
-                    <span className="text-xs text-zinc-400 font-medium">Албан ёсны сурталчилгаа</span>
-                  </div>
-                  <h3 className="text-xl sm:text-2xl font-black text-white mb-2 group-hover:text-[#03C75A] transition">
-                    {primaryAd.title}
-                  </h3>
-                  <p className="text-xs sm:text-sm text-zinc-400 line-clamp-2 mb-5 leading-relaxed">
-                    {primaryAd.description}
-                  </p>
-                  <a
-                    href={primaryAd.target_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 bg-[#03C75A] hover:bg-[#02b350] text-black text-xs font-black px-5 py-2.5 rounded-xl transition shadow-lg shadow-[#03C75A]/25"
-                  >
-                    Дэлгэрэнгүй үзэх <ExternalLink size={14} />
-                  </a>
-                </div>
-
-                {primaryAd.image_url && (
-                  <div className="w-full md:w-60 h-40 rounded-2xl overflow-hidden shadow-inner flex-shrink-0 bg-zinc-800 border border-zinc-700/60">
-                    <img
-                      src={primaryAd.image_url}
-                      alt={primaryAd.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-                    />
-                  </div>
-                )}
-              </div>
-            </div>
+            <AdSlotCard ad={primaryAd} variant="banner" />
           ) : (
             /* Fallback Ad Placement CTA */
             <div className="bg-zinc-900/60 backdrop-blur-xl border border-zinc-800/80 rounded-3xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
@@ -164,10 +142,15 @@ export default async function Home(props: { searchParams: Promise<{ q?: string }
 
           {/* NEWS SECTION */}
           <div>
+            {q && searchTopAd && <AdSlotCard ad={searchTopAd} variant="search_top" />}
+
             <div className="flex items-center justify-between border-b border-zinc-800/80 pb-4 mb-6">
               <h2 className="text-2xl font-black text-white tracking-tight flex items-center gap-2">
                 {q ? `"${q}" хайлтын үр дүн` : "Онцлох Мэдээ"}
               </h2>
+              <Link href="/news" className="text-xs font-extrabold text-[#03C75A] hover:underline flex items-center gap-1 bg-zinc-900 px-4 py-2 rounded-full border border-zinc-800">
+                Бүх мэдээг үзэх <ChevronRight size={14} />
+              </Link>
             </div>
 
             {articles.length === 0 ? (
@@ -331,9 +314,14 @@ export default async function Home(props: { searchParams: Promise<{ q?: string }
                 </h2>
                 <p className="text-xs text-zinc-400">Чөлөөт нийтлэлч, блогчдын хамгийн сүүлийн үеийн бичвэрүүд</p>
               </div>
-              <Link href="/write/blog" className="text-xs font-bold text-[#03C75A] hover:underline flex items-center gap-1 bg-zinc-900 px-4 py-2 rounded-full border border-zinc-800">
-                Миний Блог нээх <ChevronRight size={14} />
-              </Link>
+              <div className="flex items-center gap-2">
+                <Link href="/blogs" className="text-xs font-extrabold text-zinc-300 hover:text-[#03C75A] flex items-center gap-1 bg-zinc-900 px-3.5 py-2 rounded-full border border-zinc-800 transition">
+                  Бүгдийг үзэх
+                </Link>
+                <Link href="/write/blog" className="text-xs font-bold text-[#03C75A] hover:underline flex items-center gap-1 bg-zinc-900 px-4 py-2 rounded-full border border-zinc-800">
+                  Миний Блог нээх <ChevronRight size={14} />
+                </Link>
+              </div>
             </div>
 
             {allBlogs.length === 0 ? (
@@ -373,6 +361,9 @@ export default async function Home(props: { searchParams: Promise<{ q?: string }
           
           {/* Real-time Trending Widget */}
           <TrendingWidget />
+
+          {/* Active Sidebar Ad */}
+          {sidebarAd && <AdSlotCard ad={sidebarAd} variant="sidebar" />}
 
           {/* Self-serve Ad Promotion Card */}
           <div className="bg-gradient-to-br from-zinc-900 via-zinc-900/90 to-[#022210] p-6 rounded-3xl shadow-xl border border-zinc-800 text-left relative overflow-hidden group">

@@ -205,12 +205,8 @@ export default function PlacesMap({ places, lang, compact = false }: PlacesMapPr
       const L = (await import("leaflet")).default;
       routeLayerRef.current.clearLayers();
 
-      const colorMap: Record<TravelMode, string> = {
-        car: "#03C75A",
-        foot: "#38bdf8",
-        bike: "#f59e0b",
-      };
-      const routeColor = colorMap[mode];
+      const routeColor = "#2563eb";
+      const routeGlowColor = "#60a5fa";
 
       const profilePath =
         mode === "car"
@@ -234,15 +230,15 @@ export default function PlacesMap({ places, lang, compact = false }: PlacesMapPr
 
         // Glow underlayer + main polyline
         L.polyline(latLngs, {
-          color: routeColor,
-          weight: 9,
-          opacity: 0.25,
+          color: routeGlowColor,
+          weight: 10,
+          opacity: 0.3,
         }).addTo(routeLayerRef.current);
 
         const mainLine = L.polyline(latLngs, {
           color: routeColor,
-          weight: 4.5,
-          opacity: 0.95,
+          weight: 5,
+          opacity: 0.96,
           dashArray: mode === "foot" ? "8, 8" : undefined,
         }).addTo(routeLayerRef.current);
 
@@ -598,7 +594,7 @@ export default function PlacesMap({ places, lang, compact = false }: PlacesMapPr
                 }}
                 className={`flex-1 py-2 rounded-xl text-[11px] font-extrabold flex items-center justify-center gap-1.5 border transition ${
                   travelMode === "car" && routeInfo
-                    ? "bg-[#03C75A] text-black border-[#03C75A]"
+                    ? "bg-blue-600 text-white border-blue-500"
                     : "bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border-zinc-700/80"
                 }`}
               >
@@ -612,7 +608,7 @@ export default function PlacesMap({ places, lang, compact = false }: PlacesMapPr
                 }}
                 className={`flex-1 py-2 rounded-xl text-[11px] font-extrabold flex items-center justify-center gap-1.5 border transition ${
                   travelMode === "foot" && routeInfo
-                    ? "bg-sky-400 text-black border-sky-400"
+                    ? "bg-blue-600 text-white border-blue-500"
                     : "bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border-zinc-700/80"
                 }`}
               >
@@ -626,7 +622,7 @@ export default function PlacesMap({ places, lang, compact = false }: PlacesMapPr
                 }}
                 className={`flex-1 py-2 rounded-xl text-[11px] font-extrabold flex items-center justify-center gap-1.5 border transition ${
                   travelMode === "bike" && routeInfo
-                    ? "bg-amber-400 text-black border-amber-400"
+                    ? "bg-blue-600 text-white border-blue-500"
                     : "bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border-zinc-700/80"
                 }`}
               >

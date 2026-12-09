@@ -3,7 +3,7 @@
 import { getApiUrl } from "@/lib/api";
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Search, Menu, X, User, Edit3, LogOut, Megaphone, DollarSign, MapPin, Sparkles, Compass, Crown } from "lucide-react";
+import { Search, Menu, X, User, Edit3, LogOut, Megaphone, DollarSign, MapPin, Sparkles, Compass, Crown, Newspaper, BookOpen } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 export default function Header({ q = "" }: { q?: string }) {
@@ -73,8 +73,24 @@ export default function Header({ q = "" }: { q?: string }) {
           {/* Desktop Actions */}
           <div className="hidden md:flex items-center gap-2.5">
             <Link 
+              href="/news" 
+              className="flex items-center gap-1.5 text-xs font-bold text-zinc-300 hover:text-white bg-zinc-900/80 hover:bg-zinc-800 px-3 py-1.5 rounded-full border border-zinc-800 transition"
+            >
+              <Newspaper size={13} className="text-[#03C75A]" />
+              Мэдээ
+            </Link>
+
+            <Link 
+              href="/blogs" 
+              className="flex items-center gap-1.5 text-xs font-bold text-zinc-300 hover:text-white bg-zinc-900/80 hover:bg-zinc-800 px-3 py-1.5 rounded-full border border-zinc-800 transition"
+            >
+              <BookOpen size={13} className="text-[#03C75A]" />
+              Блог
+            </Link>
+
+            <Link 
               href="/places" 
-              className="flex items-center gap-1.5 text-xs font-bold text-zinc-300 hover:text-white bg-zinc-900/80 hover:bg-zinc-800 px-3.5 py-1.5 rounded-full border border-zinc-800 transition"
+              className="flex items-center gap-1.5 text-xs font-bold text-zinc-300 hover:text-white bg-zinc-900/80 hover:bg-zinc-800 px-3 py-1.5 rounded-full border border-zinc-800 transition"
             >
               <MapPin size={13} className="text-[#03C75A]" />
               Газрууд
@@ -179,6 +195,24 @@ export default function Header({ q = "" }: { q?: string }) {
             </form>
 
             <div className="flex flex-col gap-2">
+              <Link 
+                href="/news" 
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="flex items-center justify-between p-3 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-bold text-zinc-200"
+              >
+                <span className="flex items-center gap-2"><Newspaper size={16} className="text-[#03C75A]" /> Мэдээ (News)</span>
+                <span className="text-[10px] text-zinc-500 font-mono">Шуурхай</span>
+              </Link>
+
+              <Link 
+                href="/blogs" 
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="flex items-center justify-between p-3 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-bold text-zinc-200"
+              >
+                <span className="flex items-center gap-2"><BookOpen size={16} className="text-[#03C75A]" /> Блог (Blogs)</span>
+                <span className="text-[10px] text-zinc-500 font-mono">Нийтлэл</span>
+              </Link>
+
               <Link 
                 href="/places" 
                 onClick={() => setIsMobileMenuOpen(false)}
