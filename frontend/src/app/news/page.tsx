@@ -108,9 +108,14 @@ export default function NewsPage() {
 
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 relative z-10">
             <div>
-              <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-[#03C75A] bg-[#03C75A]/10 border border-[#03C75A]/25 px-3.5 py-1.5 rounded-full mb-3">
-                <Newspaper size={13} /> Monger Мэдээ • Редакц & AI
-              </span>
+              <div className="flex flex-wrap items-center gap-2 mb-3">
+                <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-[#03C75A] bg-[#03C75A]/10 border border-[#03C75A]/25 px-3.5 py-1.5 rounded-full">
+                  <Newspaper size={13} /> Monger Мэдээ • Редакц & AI
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-300 bg-zinc-950/90 border border-zinc-800 px-3 py-1.5 rounded-full">
+                  🤖 AI Автомат • 3 хоног тутам зурагтай шинэчлэгдэнэ
+                </span>
+              </div>
               <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
                 Технологи, Эдийн Засаг & Дэлхийн Мэдээ
               </h1>

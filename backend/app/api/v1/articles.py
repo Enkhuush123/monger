@@ -1,15 +1,34 @@
 from typing import List
+import threading
+import time
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.db.database import get_db
+from app.db.database import get_db, SessionLocal
 from app.db.models import Article, User
 from app.schemas.schemas import ArticleResponse, ArticleCreate
 from app.api.v1.users import get_current_user
 
 router = APIRouter()
 
-from app.services.ai_news_bot import publish_auto_news
+from app.services.ai_news_bot import (
+    publish_auto_news,
+    ensure_fresh_news_every_3_days,
+    get_ai_news_schedule_status,
+)
+
+_last_auto_check_ts = 0.0
+
+
+def _background_3day_refresh():
+    db = SessionLocal()
+    try:
+        ensure_fresh_news_every_3_days(db, interval_days=3)
+    except Exception as e:
+        print("Background 3-day news check notice:", e)
+    finally:
+        db.close()
+
 
 @router.get("", response_model=List[ArticleResponse])
 @router.get("/", response_model=List[ArticleResponse])
@@ -17,8 +36,22 @@ def get_articles(skip: int = 0, limit: int = 20, db: Session = Depends(get_db)):
     """
     Бүх мэдээг хамгийн шинээс нь хуудаслаж татах
     """
+    global _last_auto_check_ts
+    now_ts = time.time()
+    if now_ts - _last_auto_check_ts > 3600:
+        _last_auto_check_ts = now_ts
+        threading.Thread(target=_background_3day_refresh, daemon=True).start()
+
     articles = db.query(Article).order_by(Article.created_at.desc()).offset(skip).limit(limit).all()
     return articles
+
+
+@router.get("/ai-schedule-status")
+def read_ai_schedule_status(db: Session = Depends(get_db)):
+    """
+    3 хоног тутмын AI мэдээний хуваарь болон зурагжуулалтын төлөв
+    """
+    return get_ai_news_schedule_status(db, interval_days=3)
 
 @router.post("/ai-auto-publish")
 def trigger_ai_news_publisher(

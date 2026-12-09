@@ -28,7 +28,10 @@ const CITIES: CityCoord[] = [
   { id: "khovsgol", name: "Хөвсгөл", lat: 50.4272, lng: 100.1625 },
 ];
 
-function describeWeatherCode(code: number): { label: string; kind: "sun" | "partly" | "cloud" | "fog" | "rain" | "snow" | "storm" } {
+function describeWeatherCode(code: number): {
+  label: string;
+  kind: "sun" | "partly" | "cloud" | "fog" | "rain" | "snow" | "storm";
+} {
   if (code === 0) return { label: "Цэлмэг", kind: "sun" };
   if (code === 1 || code === 2) return { label: "Бага зэрэг үүлтэй", kind: "partly" };
   if (code === 3) return { label: "Үүлэрхэг", kind: "cloud" };
@@ -70,10 +73,13 @@ export default function WeatherWidget() {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${selectedCity.lat}&longitude=${selectedCity.lng}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=Asia%2FUlaanbaatar&forecast_days=4`;
 
-    fetch(url)
-      .then((res) => (res.ok ? res.json() : null))
+    const apiPath = `/api/weather?lat=${selectedCity.lat}&lng=${selectedCity.lng}`;
+    const directUrl = `https://api.open-meteo.com/v1/forecast?latitude=${selectedCity.lat}&longitude=${selectedCity.lng}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=Asia%2FUlaanbaatar&forecast_days=4`;
+
+    fetch(apiPath)
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error("API fallback"))))
+      .catch(() => fetch(directUrl).then((r) => (r.ok ? r.json() : null)))
       .then((data) => {
         if (!cancelled && data?.current) {
           setWeather(data);
@@ -89,12 +95,14 @@ export default function WeatherWidget() {
     };
   }, [selectedCity.lat, selectedCity.lng]);
 
-  const currentTemp = weather?.current?.temperature_2m ?? -14;
-  const apparentTemp = weather?.current?.apparent_temperature ?? -19;
-  const humidity = weather?.current?.relative_humidity_2m ?? 55;
-  const windKmh = weather?.current?.wind_speed_10m ?? 6;
-  const windMs = (windKmh / 3.6).toFixed(1);
-  const currentMeta = describeWeatherCode(weather?.current?.weather_code ?? 1);
+  const hasData = Boolean(weather?.current);
+  const currentTemp = hasData ? `${Math.round(weather.current.temperature_2m)}°C` : "--°C";
+  const apparentTemp = hasData ? `${Math.round(weather.current.apparent_temperature)}°` : "--";
+  const humidity = hasData ? `${weather.current.relative_humidity_2m}%` : "--";
+  const windMs = hasData ? `${(weather.current.wind_speed_10m / 3.6).toFixed(1)} м/с` : "--";
+  const currentMeta = hasData
+    ? describeWeatherCode(weather.current.weather_code ?? 1)
+    : { label: "Ачааллаж байна...", kind: "partly" };
 
   const dayLabels = ["Маргааш", "+2 өдөр", "+3 өдөр"];
   const dailyForecast = [1, 2, 3].map((idx, i) => {
@@ -103,8 +111,8 @@ export default function WeatherWidget() {
     const code = weather?.daily?.weather_code?.[idx] ?? 1;
     return {
       label: dayLabels[i],
-      max: maxT !== undefined ? Math.round(maxT) : -8 - i,
-      min: minT !== undefined ? Math.round(minT) : -20 - i,
+      max: maxT !== undefined ? `${Math.round(maxT)}°` : "--",
+      min: minT !== undefined ? `${Math.round(minT)}°` : "--",
       meta: describeWeatherCode(code),
     };
   });
@@ -122,7 +130,7 @@ export default function WeatherWidget() {
           Шууд Цаг Агаар
         </span>
         <span className="text-[10px] font-mono text-zinc-500">
-          {loading ? "Шинэчилж..." : "Бодит мэдээ"}
+          {loading ? "Шинэчилж байна..." : "Open-Meteo Шууд"}
         </span>
       </div>
 
@@ -147,9 +155,7 @@ export default function WeatherWidget() {
       {/* Current Weather Main Display */}
       <div className="flex items-center justify-between mb-4 relative z-10">
         <div>
-          <p className="text-4xl font-black text-white tracking-tighter">
-            {Math.round(currentTemp)}°C
-          </p>
+          <p className="text-4xl font-black text-white tracking-tighter">{currentTemp}</p>
           <p className="text-emerald-400 font-bold text-xs mt-1">{currentMeta.label}</p>
         </div>
         <div className="w-14 h-14 rounded-2xl bg-zinc-950/70 border border-zinc-800 flex items-center justify-center">
@@ -162,17 +168,17 @@ export default function WeatherWidget() {
         <div className="flex flex-col items-center text-center">
           <Thermometer size={12} className="text-[#03C75A] mb-0.5" />
           <span className="text-zinc-500">Мэдрэгдэх</span>
-          <span className="font-black text-zinc-200">{Math.round(apparentTemp)}°</span>
+          <span className="font-black text-zinc-200">{apparentTemp}</span>
         </div>
         <div className="flex flex-col items-center text-center border-x border-zinc-800">
           <Wind size={12} className="text-sky-400 mb-0.5" />
           <span className="text-zinc-500">Салхи</span>
-          <span className="font-black text-zinc-200">{windMs} м/с</span>
+          <span className="font-black text-zinc-200">{windMs}</span>
         </div>
         <div className="flex flex-col items-center text-center">
           <Droplets size={12} className="text-blue-400 mb-0.5" />
           <span className="text-zinc-500">Чийгшил</span>
-          <span className="font-black text-zinc-200">{humidity}%</span>
+          <span className="font-black text-zinc-200">{humidity}</span>
         </div>
       </div>
 
@@ -186,7 +192,7 @@ export default function WeatherWidget() {
             <span className="text-[10px] text-zinc-500 font-bold mb-1">{day.label}</span>
             <WeatherIcon kind={day.meta.kind} size={16} />
             <span className="text-[11px] font-black text-white mt-1">
-              {day.max}° <span className="text-zinc-500 font-medium">/ {day.min}°</span>
+              {day.max} <span className="text-zinc-500 font-medium">/ {day.min}</span>
             </span>
           </div>
         ))}

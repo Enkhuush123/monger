@@ -33,12 +33,14 @@ export default function AdminRevenuePage() {
   const [loading, setLoading] = useState(true);
   const [aiPublishing, setAiPublishing] = useState(false);
   const [aiMessage, setAiMessage] = useState("");
+  const [aiSchedule, setAiSchedule] = useState<any>(null);
 
   const loadAllStats = async () => {
     try {
-      const [adsRes, subsRes] = await Promise.allSettled([
+      const [adsRes, subsRes, aiRes] = await Promise.allSettled([
         fetch(getApiUrl("/api/v1/ads/admin/stats")),
         fetch(getApiUrl("/api/v1/subscriptions/orders")),
+        fetch(getApiUrl("/api/v1/articles/ai-schedule-status")),
       ]);
 
       if (adsRes.status === "fulfilled" && adsRes.value.ok) {
@@ -48,6 +50,10 @@ export default function AdminRevenuePage() {
       if (subsRes.status === "fulfilled" && subsRes.value.ok) {
         const subsData = await subsRes.value.json();
         setSubStats(subsData);
+      }
+      if (aiRes.status === "fulfilled" && aiRes.value.ok) {
+        const aiData = await aiRes.value.json();
+        setAiSchedule(aiData);
       }
     } catch (err) {
       console.error("Stats fetch error:", err);
@@ -69,7 +75,8 @@ export default function AdminRevenuePage() {
       });
       const data = await res.json();
       if (data.success) {
-        setAiMessage(`Амжилттай: ${data.newly_published} шинэ мэдээ татаж нийтлэлээ!`);
+        setAiMessage(`Амжилттай: ${data.newly_published} шинэ мэдээ зурагтайгаар татаж нийтлэлээ!`);
+        await loadAllStats();
         setTimeout(() => setAiMessage(""), 5000);
       }
     } catch (e: any) {
@@ -136,6 +143,31 @@ export default function AdminRevenuePage() {
           <div className="mb-6 p-3 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold rounded-2xl flex items-center gap-2">
             <CheckCircle size={15} />
             {aiMessage}
+          </div>
+        )}
+
+        {aiSchedule && (
+          <div className="mb-6 p-4 bg-zinc-900/75 border border-zinc-800 rounded-2xl flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2 text-emerald-300 font-bold">
+              <Bot size={16} className="text-[#03C75A]" />
+              <span>AI Автомат Мэдээ: {aiSchedule.interval_days} хоног тутам зурагтай шинэ мэдээ нэмнэ</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-4 text-zinc-400">
+              <span>
+                Зурагтай мэдээ:{" "}
+                <strong className="text-white">
+                  {aiSchedule.articles_with_images} / {aiSchedule.total_articles}
+                </strong>
+              </span>
+              {aiSchedule.next_scheduled_at && (
+                <span>
+                  Дараагийн шинэчлэл:{" "}
+                  <strong className="text-[#03C75A]">
+                    {new Date(aiSchedule.next_scheduled_at).toLocaleDateString()}
+                  </strong>
+                </span>
+              )}
+            </div>
           </div>
         )}
 

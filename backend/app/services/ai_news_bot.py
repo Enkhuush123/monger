@@ -2,7 +2,7 @@ import os
 import re
 import urllib.request
 import xml.etree.ElementTree as ET
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import List, Dict, Optional
 from sqlalchemy.orm import Session
 
@@ -121,6 +121,30 @@ def generate_mongolian_summary(title: str, snippet: str, topic: str, source_name
     )
     return summary
 
+def _extract_rss_image(item: ET.Element, description: str, fallback_imgs: List[str], idx: int) -> str:
+    """RSS XML болон HTML дотроос мэдээний зураг ялгаж авах, олдохгүй бол ангиллын зураг оноох"""
+    for elem in item.iter():
+        tag_lower = elem.tag.lower()
+        if tag_lower.endswith("content") or tag_lower.endswith("thumbnail"):
+            media_url = elem.attrib.get("url")
+            if media_url and media_url.startswith("http"):
+                return media_url
+        if tag_lower == "enclosure":
+            enc_url = elem.attrib.get("url", "")
+            enc_type = elem.attrib.get("type", "").lower()
+            if enc_url.startswith("http") and (
+                enc_type.startswith("image/")
+                or any(enc_url.lower().endswith(ext) for ext in (".jpg", ".jpeg", ".png", ".webp"))
+            ):
+                return enc_url
+
+    img_match = re.search(r'<img[^>]+src=["\'](https?://[^"\']+)["\']', description or "", re.IGNORECASE)
+    if img_match:
+        return img_match.group(1)
+
+    return fallback_imgs[idx % len(fallback_imgs)]
+
+
 def fetch_feed_items(topic: str, max_items: int = 5) -> List[Dict]:
     """
     Google News RSS-ээс бодит цагийн мэдээ татах
@@ -150,9 +174,9 @@ def fetch_feed_items(topic: str, max_items: int = 5) -> List[Dict]:
                 source_elem = item.find("source")
                 source_name = source_elem.text if source_elem is not None and source_elem.text else "Global News"
 
-                # Зураг оноох
+                # Зураг оноох (RSS зураг -> fallback ангиллын зураг)
                 fallback_imgs = feed_config["fallback_images"]
-                image_url = fallback_imgs[idx % len(fallback_imgs)]
+                image_url = _extract_rss_image(item, description, fallback_imgs, idx)
 
                 items.append({
                     "raw_title": raw_title,
@@ -252,5 +276,81 @@ def publish_auto_news(db: Session, topics: Optional[List[str]] = None, items_per
         "success": True,
         "newly_published": published_count,
         "articles": published_articles,
-        "timestamp": datetime.now().isoformat()
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    }
+
+
+def _to_utc_naive(dt: Optional[datetime]) -> Optional[datetime]:
+    if dt is None:
+        return None
+    if dt.tzinfo is not None:
+        return dt.astimezone(timezone.utc).replace(tzinfo=None)
+    return dt
+
+
+def backfill_missing_article_images(db: Session) -> int:
+    """
+    Зураггүй хадгалагдсан хуучин мэдээнүүдэд ангилалд тохирсон зураг нөхөж олгох
+    """
+    missing = db.query(Article).filter((Article.image_url == None) | (Article.image_url == "")).all()
+    if not missing:
+        return 0
+
+    categories_by_id = {c.id: c.slug for c in db.query(Category).all()}
+    updated = 0
+    for idx, art in enumerate(missing):
+        slug = categories_by_id.get(art.category_id, "tech")
+        feed_cfg = FEEDS.get(slug, FEEDS["tech"])
+        imgs = feed_cfg["fallback_images"]
+        art.image_url = imgs[idx % len(imgs)]
+        updated += 1
+
+    db.commit()
+    return updated
+
+
+def ensure_fresh_news_every_3_days(db: Session, interval_days: int = 3) -> Dict:
+    """
+    Хуучин мэдээнүүдийг зурагжуулаад, сүүлийн мэдээ 3 хоногоос хэтэрсэн эсвэл 8-аас цөөн бол AI шинэ мэдээ татах
+    """
+    backfilled = backfill_missing_article_images(db)
+    total = db.query(Article).count()
+    latest = db.query(Article).order_by(Article.created_at.desc()).first()
+    now_utc = datetime.utcnow()
+
+    needs_refresh = total < 8
+    if not needs_refresh and latest and latest.created_at:
+        latest_utc = _to_utc_naive(latest.created_at)
+        if latest_utc and (now_utc - latest_utc) >= timedelta(days=interval_days):
+            needs_refresh = True
+
+    if needs_refresh:
+        pub_res = publish_auto_news(db, items_per_topic=3)
+        return {
+            "triggered": True,
+            "backfilled_images": backfilled,
+            "publish_result": pub_res,
+        }
+
+    return {
+        "triggered": False,
+        "reason": "fresh",
+        "backfilled_images": backfilled,
+    }
+
+
+def get_ai_news_schedule_status(db: Session, interval_days: int = 3) -> Dict:
+    total = db.query(Article).count()
+    with_images = db.query(Article).filter(Article.image_url != None, Article.image_url != "").count()
+    latest = db.query(Article).order_by(Article.created_at.desc()).first()
+
+    last_dt = _to_utc_naive(latest.created_at) if latest and latest.created_at else None
+    next_dt = (last_dt + timedelta(days=interval_days)) if last_dt else datetime.utcnow()
+
+    return {
+        "interval_days": interval_days,
+        "total_articles": total,
+        "articles_with_images": with_images,
+        "last_published_at": last_dt.isoformat() if last_dt else None,
+        "next_scheduled_at": next_dt.isoformat() if next_dt else None,
     }
