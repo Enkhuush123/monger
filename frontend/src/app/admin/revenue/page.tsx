@@ -3,20 +3,69 @@
 import { useEffect, useState } from "react";
 import Header from "@/components/Header";
 import { getApiUrl } from "@/lib/api";
-import { DollarSign, Eye, MousePointer, ShieldCheck, Clock, Phone, TrendingUp, Sparkles, Bot, CheckCircle } from "lucide-react";
+import {
+  DollarSign,
+  Eye,
+  MousePointer,
+  ShieldCheck,
+  Phone,
+  TrendingUp,
+  Sparkles,
+  Bot,
+  CheckCircle,
+  Crown,
+} from "lucide-react";
 
 export default function AdminRevenuePage() {
-  const [stats, setStats] = useState<any>(null);
+  const [stats, setStats] = useState<any>({
+    total_revenue_mnt: 0,
+    active_ads_count: 0,
+    total_impressions: 0,
+    total_clicks: 0,
+    recent_ads: [],
+  });
+  const [subStats, setSubStats] = useState<any>({
+    total_subscription_revenue_mnt: 0,
+    active_subscriptions_count: 0,
+    pending_count: 0,
+    orders: [],
+  });
   const [loading, setLoading] = useState(true);
   const [aiPublishing, setAiPublishing] = useState(false);
   const [aiMessage, setAiMessage] = useState("");
+
+  const loadAllStats = async () => {
+    try {
+      const [adsRes, subsRes] = await Promise.allSettled([
+        fetch(getApiUrl("/api/v1/ads/admin/stats")),
+        fetch(getApiUrl("/api/v1/subscriptions/orders")),
+      ]);
+
+      if (adsRes.status === "fulfilled" && adsRes.value.ok) {
+        const adsData = await adsRes.value.json();
+        setStats(adsData);
+      }
+      if (subsRes.status === "fulfilled" && subsRes.value.ok) {
+        const subsData = await subsRes.value.json();
+        setSubStats(subsData);
+      }
+    } catch (err) {
+      console.error("Stats fetch error:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadAllStats();
+  }, []);
 
   const handleTriggerAiNews = async () => {
     setAiPublishing(true);
     setAiMessage("");
     try {
       const res = await fetch(getApiUrl("/api/v1/articles/ai-auto-publish?count_per_topic=3"), {
-        method: "POST"
+        method: "POST",
       });
       const data = await res.json();
       if (data.success) {
@@ -30,18 +79,21 @@ export default function AdminRevenuePage() {
     }
   };
 
-  useEffect(() => {
-    fetch(getApiUrl("/api/v1/ads/admin/stats"))
-      .then(res => res.json())
-      .then(data => {
-        setStats(data);
-        setLoading(false);
-      })
-      .catch(err => {
-        console.error("Stats татаж чадсангүй:", err);
-        setLoading(false);
+  const handleActivateOrder = async (orderId: number) => {
+    try {
+      const res = await fetch(getApiUrl(`/api/v1/subscriptions/orders/${orderId}/confirm`), {
+        method: "POST",
       });
-  }, []);
+      if (res.ok) {
+        await loadAllStats();
+      }
+    } catch (err) {
+      console.error("Activate error:", err);
+    }
+  };
+
+  const combinedRevenue =
+    (stats?.total_revenue_mnt || 0) + (subStats?.total_subscription_revenue_mnt || 0);
 
   return (
     <div className="min-h-screen bg-[#070b09] text-zinc-100 font-sans selection:bg-[#03C75A] selection:text-black">
@@ -55,10 +107,10 @@ export default function AdminRevenuePage() {
               Founder Financial Portal
             </div>
             <h1 className="text-3xl font-black text-white tracking-tight">
-              Орлого & Зарын Хяналтын Самбар
+              Орлого & Бизнес Хяналтын Самбар
             </h1>
             <p className="text-zinc-400 text-xs mt-1">
-              Monger платформын зар сурталчилгааны бодит орлого болон хэмжүүрүүд
+              Monger Ads + SmartPlace Pro захиалгын нэгдсэн орлого болон хэмжүүрүүд
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -89,8 +141,6 @@ export default function AdminRevenuePage() {
 
         {loading ? (
           <div className="text-center py-24 text-zinc-500 font-medium">Уншиж байна...</div>
-        ) : !stats ? (
-          <div className="text-center py-24 text-red-400">Дата ачааллахад алдаа гарлаа.</div>
         ) : (
           <div className="space-y-8">
             {/* KPI Cards */}
@@ -100,9 +150,25 @@ export default function AdminRevenuePage() {
                   <DollarSign size={26} />
                 </div>
                 <div>
-                  <span className="text-[10px] font-bold text-zinc-500 block uppercase tracking-wider">Нийт Орлого</span>
+                  <span className="text-[10px] font-bold text-zinc-500 block uppercase tracking-wider">
+                    Нийт Нэгдсэн Орлого
+                  </span>
                   <span className="text-2xl font-black text-white">
-                    {(stats.total_revenue_mnt || 0).toLocaleString()} ₮
+                    {combinedRevenue.toLocaleString()} ₮
+                  </span>
+                </div>
+              </div>
+
+              <div className="bg-zinc-900/70 backdrop-blur-xl p-6 rounded-3xl border border-zinc-800/80 shadow-xl flex items-center gap-4">
+                <div className="w-14 h-14 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-2xl flex items-center justify-center flex-shrink-0">
+                  <Crown size={26} />
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold text-zinc-500 block uppercase tracking-wider">
+                    SmartPlace Pro Захиалга
+                  </span>
+                  <span className="text-2xl font-black text-white">
+                    {subStats.active_subscriptions_count || 0}
                   </span>
                 </div>
               </div>
@@ -112,9 +178,11 @@ export default function AdminRevenuePage() {
                   <ShieldCheck size={26} />
                 </div>
                 <div>
-                  <span className="text-[10px] font-bold text-zinc-500 block uppercase tracking-wider">Идэвхтэй Зарууд</span>
+                  <span className="text-[10px] font-bold text-zinc-500 block uppercase tracking-wider">
+                    Идэвхтэй Зарууд
+                  </span>
                   <span className="text-2xl font-black text-white">
-                    {stats.active_ads_count}
+                    {stats.active_ads_count || 0}
                   </span>
                 </div>
               </div>
@@ -124,33 +192,89 @@ export default function AdminRevenuePage() {
                   <Eye size={26} />
                 </div>
                 <div>
-                  <span className="text-[10px] font-bold text-zinc-500 block uppercase tracking-wider">Нийт Үзэлт</span>
-                  <span className="text-2xl font-black text-white">
-                    {(stats.total_impressions || 0).toLocaleString()}
+                  <span className="text-[10px] font-bold text-zinc-500 block uppercase tracking-wider">
+                    Үзэлт / Даралт
                   </span>
-                </div>
-              </div>
-
-              <div className="bg-zinc-900/70 backdrop-blur-xl p-6 rounded-3xl border border-zinc-800/80 shadow-xl flex items-center gap-4">
-                <div className="w-14 h-14 bg-amber-500/10 text-amber-400 border border-amber-500/20 rounded-2xl flex items-center justify-center flex-shrink-0">
-                  <MousePointer size={26} />
-                </div>
-                <div>
-                  <span className="text-[10px] font-bold text-zinc-500 block uppercase tracking-wider">Нийт Даралт</span>
-                  <span className="text-2xl font-black text-white">
-                    {(stats.total_clicks || 0).toLocaleString()}
+                  <span className="text-xl font-black text-white flex items-center gap-2">
+                    {(stats.total_impressions || 0).toLocaleString()}
+                    <span className="text-xs text-amber-400 flex items-center gap-0.5">
+                      <MousePointer size={12} /> {stats.total_clicks || 0}
+                    </span>
                   </span>
                 </div>
               </div>
             </div>
 
-            {/* Recent Orders Table */}
+            {/* SmartPlace Pro Orders Table */}
             <div className="bg-zinc-900/70 backdrop-blur-xl rounded-3xl border border-zinc-800/80 p-6 overflow-hidden shadow-2xl">
               <h3 className="font-extrabold text-white text-base mb-4 flex items-center gap-2">
-                <TrendingUp size={18} className="text-[#03C75A]" /> Сүүлийн Захиалгууд
+                <Crown size={18} className="text-[#03C75A]" /> SmartPlace Pro Захиалгууд
               </h3>
 
-              {stats.recent_ads.length === 0 ? (
+              {!subStats.orders || subStats.orders.length === 0 ? (
+                <p className="text-xs text-zinc-500 py-8 text-center">
+                  Одоогоор SmartPlace багцын захиалга бүртгэгдээгүй байна.
+                </p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-zinc-800 text-[10px] font-black text-zinc-500 uppercase tracking-wider">
+                        <th className="pb-3">Байгууллага</th>
+                        <th className="pb-3">Багц</th>
+                        <th className="pb-3">Дүн</th>
+                        <th className="pb-3">Кодын утга</th>
+                        <th className="pb-3">Утас</th>
+                        <th className="pb-3">Төлөв</th>
+                        <th className="pb-3">Үйлдэл</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-zinc-800/60">
+                      {subStats.orders.map((ord: any) => (
+                        <tr key={ord.id} className="hover:bg-zinc-800/40 transition">
+                          <td className="py-4 font-bold text-white">{ord.business_name}</td>
+                          <td className="py-4 uppercase font-mono text-[#03C75A]">{ord.plan}</td>
+                          <td className="py-4 font-black text-white">
+                            {Number(ord.amount_mnt || 0).toLocaleString()} ₮
+                          </td>
+                          <td className="py-4 font-mono text-zinc-400">{ord.payment_ref || "-"}</td>
+                          <td className="py-4 font-mono text-zinc-400">{ord.contact_phone}</td>
+                          <td className="py-4">
+                            <span
+                              className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
+                                ord.status === "active"
+                                  ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
+                                  : "bg-amber-500/15 text-amber-300 border border-amber-500/30"
+                              }`}
+                            >
+                              {ord.status === "active" ? "Идэвхтэй" : "Хүлээгдэж буй"}
+                            </span>
+                          </td>
+                          <td className="py-4">
+                            {ord.status !== "active" && (
+                              <button
+                                onClick={() => handleActivateOrder(ord.id)}
+                                className="px-3 py-1.5 bg-[#03C75A] hover:bg-[#02b350] text-black font-black text-[11px] rounded-lg transition"
+                              >
+                                Идэвхжүүлэх
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            {/* Recent Ads Table */}
+            <div className="bg-zinc-900/70 backdrop-blur-xl rounded-3xl border border-zinc-800/80 p-6 overflow-hidden shadow-2xl">
+              <h3 className="font-extrabold text-white text-base mb-4 flex items-center gap-2">
+                <TrendingUp size={18} className="text-[#03C75A]" /> Сүүлийн Зарын Захиалгууд
+              </h3>
+
+              {!stats.recent_ads || stats.recent_ads.length === 0 ? (
                 <p className="text-xs text-zinc-500 py-8 text-center">Одоогоор захиалга бүртгэгдээгүй байна.</p>
               ) : (
                 <div className="overflow-x-auto">
@@ -179,11 +303,13 @@ export default function AdminRevenuePage() {
                             👁️ {ad.impressions || 0} / 👆 {ad.clicks || 0}
                           </td>
                           <td className="py-4">
-                            <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
-                              ad.status === "active" 
-                                ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30" 
-                                : "bg-zinc-800 text-zinc-400"
-                            }`}>
+                            <span
+                              className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
+                                ad.status === "active"
+                                  ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
+                                  : "bg-zinc-800 text-zinc-400"
+                              }`}
+                            >
                               {ad.status === "active" ? "Идэвхтэй" : "Хүлээгдэж буй"}
                             </span>
                           </td>
@@ -193,7 +319,9 @@ export default function AdminRevenuePage() {
                                 <Phone size={12} className="text-zinc-500" />
                                 {ad.contact_phone}
                               </>
-                            ) : "-"}
+                            ) : (
+                              "-"
+                            )}
                           </td>
                         </tr>
                       ))}

@@ -4,11 +4,13 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import Header from "@/components/Header";
+import QrStandModal from "@/components/QrStandModal";
 import { getApiUrl } from "@/lib/api";
 import { DEFAULT_PLACES } from "@/lib/fallbackData";
 import { 
   Star, MapPin, Phone, Clock, ShieldCheck, ChevronLeft, 
-  Send, MessageSquare, CheckCircle, ChevronDown, Check, Share2, Compass, ExternalLink 
+  Send, MessageSquare, CheckCircle, ChevronDown, Check, Share2, Compass, ExternalLink,
+  QrCode, Utensils
 } from "lucide-react";
 
 type Lang = "mn" | "ko" | "en" | "ja";
@@ -159,6 +161,8 @@ export default function PlaceDetailPage() {
   const [loading, setLoading] = useState(false);
   const [lang, setLang] = useState<Lang>("mn");
   const [isLangDropdownOpen, setIsLangDropdownOpen] = useState(false);
+  const [isQrOpen, setIsQrOpen] = useState(false);
+  const [menuItems, setMenuItems] = useState<any[]>(fallbackPlace.menu_items || []);
 
   // Review Form state
   const [rating, setRating] = useState(5);
@@ -189,6 +193,15 @@ export default function PlaceDetailPage() {
         setPlace(fallbackPlace);
         setLoading(false);
       });
+
+    fetch(getApiUrl(`/api/v1/places/${placeId}/menu`))
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => {
+        if (Array.isArray(data) && data.length > 0) {
+          setMenuItems(data);
+        }
+      })
+      .catch(() => {});
   };
 
   useEffect(() => {
@@ -430,10 +443,24 @@ export default function PlaceDetailPage() {
 
             {/* Action buttons */}
             <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href={`/places/${place.id}/menu`}
+                className="flex items-center gap-2 bg-[#03C75A] hover:bg-[#02b350] text-black font-extrabold px-6 py-3 rounded-xl text-xs transition shadow-lg shadow-[#03C75A]/20"
+              >
+                <Utensils size={14} />
+                📱 4 Хэлтэй Меню Үзэх
+              </Link>
+              <button
+                onClick={() => setIsQrOpen(true)}
+                className="flex items-center gap-2 bg-emerald-500/10 hover:bg-emerald-500/20 text-[#03C75A] font-bold px-5 py-3 rounded-xl text-xs transition border border-emerald-500/30"
+              >
+                <QrCode size={14} />
+                🖨️ Ширээний QR Авах
+              </button>
               {place.phone && (
                 <a
                   href={`tel:${place.phone}`}
-                  className="flex items-center gap-2 bg-[#03C75A] hover:bg-[#02b350] text-black font-extrabold px-6 py-3 rounded-xl text-xs transition shadow-lg shadow-[#03C75A]/20"
+                  className="flex items-center gap-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold px-5 py-3 rounded-xl text-xs transition border border-zinc-700"
                 >
                   <Phone size={14} />
                   {t.call}: {place.phone}
@@ -441,7 +468,7 @@ export default function PlaceDetailPage() {
               )}
               <button
                 onClick={handleShare}
-                className="flex items-center gap-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold px-6 py-3 rounded-xl text-xs transition border border-zinc-700"
+                className="flex items-center gap-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold px-5 py-3 rounded-xl text-xs transition border border-zinc-700"
               >
                 <Share2 size={14} />
                 {t.share}
@@ -449,6 +476,54 @@ export default function PlaceDetailPage() {
             </div>
           </div>
         </div>
+
+        {/* COMPACT DIGITAL MENU PREVIEW */}
+        {menuItems && menuItems.length > 0 && (
+          <div className="bg-zinc-900/70 backdrop-blur-xl rounded-3xl border border-zinc-800/80 p-6 sm:p-8 mb-10 shadow-xl">
+            <div className="flex items-center justify-between mb-5 pb-3 border-b border-zinc-800">
+              <h3 className="font-black text-lg text-white flex items-center gap-2">
+                <Utensils size={18} className="text-[#03C75A]" />
+                Онцлох Цэс & Үнэ
+              </h3>
+              <Link
+                href={`/places/${place.id}/menu`}
+                className="text-xs font-extrabold text-[#03C75A] hover:underline flex items-center gap-1"
+              >
+                Бүх цэсийг үзэх ({menuItems.length}) →
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {menuItems.slice(0, 4).map((item: any) => {
+                const itemTitle =
+                  lang === "ko"
+                    ? item.name_ko || item.name_en || item.name_mn
+                    : lang === "en"
+                    ? item.name_en || item.name_mn
+                    : lang === "ja"
+                    ? item.name_ja || item.name_en || item.name_mn
+                    : item.name_mn;
+                return (
+                  <div
+                    key={item.id}
+                    className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-zinc-950/70 border border-zinc-800/80"
+                  >
+                    <div className="min-w-0">
+                      <span className="text-[10px] font-bold uppercase text-zinc-500 block">
+                        {item.category}
+                      </span>
+                      <span className="text-sm font-bold text-white truncate block">
+                        {itemTitle}
+                      </span>
+                    </div>
+                    <span className="text-sm font-black text-[#03C75A] flex-shrink-0">
+                      {Number(item.price_mnt || 0).toLocaleString()} ₮
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* REVIEWS & RATING SECTION */}
         <div className="space-y-6">
@@ -558,6 +633,12 @@ export default function PlaceDetailPage() {
           )}
         </div>
       </main>
+
+      <QrStandModal
+        isOpen={isQrOpen}
+        onClose={() => setIsQrOpen(false)}
+        place={place}
+      />
     </div>
   );
 }

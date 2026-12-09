@@ -3,11 +3,13 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import Header from "@/components/Header";
+import PlacesMap from "@/components/PlacesMap";
 import { getApiUrl } from "@/lib/api";
 import { DEFAULT_PLACES } from "@/lib/fallbackData";
 import { 
   MapPin, Star, Phone, Clock, ShieldCheck, Search, PlusCircle, Globe, 
-  Utensils, Coffee, Hotel, Landmark, Sparkles, GlassWater, ChevronDown, Check, Compass, ArrowUpRight
+  Utensils, Coffee, Hotel, Landmark, Sparkles, GlassWater, ChevronDown, Check, Compass, ArrowUpRight,
+  LayoutGrid, Map as MapIcon
 } from "lucide-react";
 
 type Lang = "mn" | "ko" | "en" | "ja";
@@ -182,6 +184,7 @@ export default function PlacesPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [lang, setLang] = useState<Lang>("mn");
   const [isLangDropdownOpen, setIsLangDropdownOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<"grid" | "map">("grid");
 
   const t = UI_TEXT[lang];
 
@@ -288,14 +291,23 @@ export default function PlacesPage() {
               )}
             </div>
 
-            {/* SmartPlace CTA */}
-            <Link
-              href="/places/new"
-              className="flex items-center gap-2 bg-[#03C75A] hover:bg-[#02b350] text-black font-extrabold px-5 py-2.5 rounded-full text-xs transition-all shadow-lg shadow-[#03C75A]/25 hover:shadow-[#03C75A]/40 hover:scale-105"
-            >
-              <PlusCircle size={15} />
-              {t.registerBtn}
-            </Link>
+            {/* SmartPlace & AI Concierge CTAs */}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Link
+                href="/concierge"
+                className="flex items-center gap-2 bg-zinc-900/90 hover:bg-zinc-800 text-[#03C75A] font-extrabold px-4 py-2.5 rounded-full text-xs border border-[#03C75A]/30 transition-all shadow-lg"
+              >
+                <Sparkles size={14} />
+                ✨ AI Аяллын Хөтөч
+              </Link>
+              <Link
+                href="/places/new"
+                className="flex items-center gap-2 bg-[#03C75A] hover:bg-[#02b350] text-black font-extrabold px-5 py-2.5 rounded-full text-xs transition-all shadow-lg shadow-[#03C75A]/25 hover:shadow-[#03C75A]/40 hover:scale-105"
+              >
+                <PlusCircle size={15} />
+                {t.registerBtn}
+              </Link>
+            </div>
           </div>
 
           {/* Hero Typography & Search */}
@@ -340,29 +352,54 @@ export default function PlacesPage() {
       {/* BENTO / MAIN CATALOG */}
       <main className="max-w-7xl mx-auto pb-24 px-4 sm:px-6 lg:px-8">
         
-        {/* Category Filter Chips (Glowing Glass Pills) */}
-        <div className="flex items-center gap-2.5 overflow-x-auto pb-4 mb-10 scrollbar-none">
-          {CATEGORIES.map((cat) => {
-            const Icon = cat.icon;
-            const isActive = selectedCategory === cat.id;
-            return (
-              <button
-                key={cat.id}
-                onClick={() => setSelectedCategory(cat.id)}
-                className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold whitespace-nowrap transition-all duration-200 ${
-                  isActive
-                    ? "bg-[#03C75A] text-black shadow-lg shadow-[#03C75A]/30 scale-105"
-                    : "bg-zinc-900/80 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 hover:border-zinc-700"
-                }`}
-              >
-                <Icon size={15} />
-                {t[cat.id]}
-              </button>
-            );
-          })}
+        {/* Category Filter Chips + Grid/Map Toggle */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 mb-8">
+          <div className="flex items-center gap-2.5 overflow-x-auto scrollbar-none pb-1">
+            {CATEGORIES.map((cat) => {
+              const Icon = cat.icon;
+              const isActive = selectedCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  onClick={() => setSelectedCategory(cat.id)}
+                  className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold whitespace-nowrap transition-all duration-200 ${
+                    isActive
+                      ? "bg-[#03C75A] text-black shadow-lg shadow-[#03C75A]/30 scale-105"
+                      : "bg-zinc-900/80 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 hover:border-zinc-700"
+                  }`}
+                >
+                  <Icon size={15} />
+                  {t[cat.id]}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center gap-1.5 bg-zinc-900/90 border border-zinc-800 p-1 rounded-full self-start md:self-auto flex-shrink-0">
+            <button
+              onClick={() => setViewMode("grid")}
+              className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-extrabold transition ${
+                viewMode === "grid"
+                  ? "bg-[#03C75A] text-black shadow-md shadow-[#03C75A]/20"
+                  : "text-zinc-400 hover:text-white"
+              }`}
+            >
+              <LayoutGrid size={14} /> Жагсаалт
+            </button>
+            <button
+              onClick={() => setViewMode("map")}
+              className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-extrabold transition ${
+                viewMode === "map"
+                  ? "bg-[#03C75A] text-black shadow-md shadow-[#03C75A]/20"
+                  : "text-zinc-400 hover:text-white"
+              }`}
+            >
+              <MapIcon size={14} /> Газрын зураг
+            </button>
+          </div>
         </div>
 
-        {/* Places Grid: Bento Glass Cards */}
+        {/* Places Grid or Interactive Map */}
         {loading ? (
           <div className="text-center py-24 text-zinc-500 font-medium animate-pulse">
             Loading Monger Place...
@@ -373,6 +410,8 @@ export default function PlacesPage() {
             <h3 className="font-bold text-zinc-200 text-lg mb-1">{t.noPlaces}</h3>
             <p className="text-xs text-zinc-500">{t.noPlacesSub}</p>
           </div>
+        ) : viewMode === "map" ? (
+          <PlacesMap places={places} lang={lang} />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {places.map((place) => {

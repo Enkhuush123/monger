@@ -20,6 +20,16 @@ export default function NewPlacePage() {
   const [workingHours, setWorkingHours] = useState("10:00 - 22:00");
   const [imageUrl, setImageUrl] = useState("");
   const [priceLevel, setPriceLevel] = useState("₮₮");
+  const [latitude, setLatitude] = useState("47.9188");
+  const [longitude, setLongitude] = useState("106.9176");
+
+  const DISTRICT_PRESETS = [
+    { label: "Сүхбаатарын талбай (Төв)", lat: "47.9188", lng: "106.9176" },
+    { label: "Сөүлийн гудамж", lat: "47.9154", lng: "106.9089" },
+    { label: "Шангри-Ла / Олимпийн гудамж", lat: "47.9130", lng: "106.9248" },
+    { label: "Зайсан / Хан-Уул", lat: "47.8861", lng: "106.9158" },
+    { label: "13-р хороолол / Баянзүрх", lat: "47.9156", lng: "106.9420" },
+  ];
 
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -46,7 +56,9 @@ export default function NewPlacePage() {
           phone,
           working_hours: workingHours,
           image_url: imageUrl || "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=800&q=80",
-          price_level: priceLevel
+          price_level: priceLevel,
+          latitude: parseFloat(latitude) || 47.9188,
+          longitude: parseFloat(longitude) || 106.9176
         })
       });
 
@@ -174,6 +186,46 @@ export default function NewPlacePage() {
                   placeholder="Жишээ: Сүхбаатар дүүрэг, Их дэлгүүрийн баруун талд"
                   className="w-full px-4 py-3 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-[#03C75A] transition"
                 />
+              </div>
+
+              <div className="bg-zinc-950/60 border border-zinc-800 rounded-2xl p-4 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <label className="text-xs font-bold text-zinc-300">
+                    Газрын зургийн байршил (GPS Координат)
+                  </label>
+                  <select
+                    onChange={(e) => {
+                      const preset = DISTRICT_PRESETS[Number(e.target.value)];
+                      if (preset) {
+                        setLatitude(preset.lat);
+                        setLongitude(preset.lng);
+                      }
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] text-[#03C75A] font-bold focus:outline-none"
+                  >
+                    {DISTRICT_PRESETS.map((p, idx) => (
+                      <option key={p.label} value={idx}>
+                        📍 {p.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <input
+                    type="text"
+                    value={latitude}
+                    onChange={(e) => setLatitude(e.target.value)}
+                    placeholder="Өргөрөг (Lat: 47.9188)"
+                    className="px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white font-mono focus:outline-none focus:border-[#03C75A]"
+                  />
+                  <input
+                    type="text"
+                    value={longitude}
+                    onChange={(e) => setLongitude(e.target.value)}
+                    placeholder="Уртраг (Lng: 106.9176)"
+                    className="px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white font-mono focus:outline-none focus:border-[#03C75A]"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

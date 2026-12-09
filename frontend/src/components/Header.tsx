@@ -3,7 +3,7 @@
 import { getApiUrl } from "@/lib/api";
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Search, Menu, X, User, Edit3, LogOut, Megaphone, DollarSign, MapPin, Sparkles } from "lucide-react";
+import { Search, Menu, X, User, Edit3, LogOut, Megaphone, DollarSign, MapPin, Sparkles, Compass, Crown } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 export default function Header({ q = "" }: { q?: string }) {
@@ -78,6 +78,22 @@ export default function Header({ q = "" }: { q?: string }) {
             >
               <MapPin size={13} className="text-[#03C75A]" />
               Газрууд
+            </Link>
+
+            <Link 
+              href="/concierge" 
+              className="flex items-center gap-1.5 text-xs font-bold text-emerald-300 hover:text-white bg-emerald-500/10 hover:bg-emerald-500/20 px-3.5 py-1.5 rounded-full border border-emerald-500/20 transition"
+            >
+              <Compass size={13} className="text-[#03C75A]" />
+              AI Хөтөч
+            </Link>
+
+            <Link 
+              href="/pricing" 
+              className="flex items-center gap-1.5 text-xs font-bold text-zinc-200 hover:text-white bg-zinc-900/80 hover:bg-zinc-800 px-3.5 py-1.5 rounded-full border border-zinc-800 transition"
+            >
+              <Crown size={13} className="text-amber-400" />
+              Бизнес
             </Link>
 
             <Link 
@@ -169,7 +185,25 @@ export default function Header({ q = "" }: { q?: string }) {
                 className="flex items-center justify-between p-3 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-bold text-zinc-200"
               >
                 <span className="flex items-center gap-2"><MapPin size={16} className="text-[#03C75A]" /> Газрууд (Place)</span>
-                <span className="text-[10px] text-zinc-500 font-mono">Шинэ</span>
+                <span className="text-[10px] text-zinc-500 font-mono">Зурагтай</span>
+              </Link>
+
+              <Link 
+                href="/concierge" 
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="flex items-center justify-between p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs font-bold text-emerald-300"
+              >
+                <span className="flex items-center gap-2"><Compass size={16} className="text-[#03C75A]" /> AI Аяллын Хөтөч</span>
+                <span className="text-[10px] text-[#03C75A] font-mono">Шинэ</span>
+              </Link>
+
+              <Link 
+                href="/pricing" 
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="flex items-center justify-between p-3 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-bold text-zinc-200"
+              >
+                <span className="flex items-center gap-2"><Crown size={16} className="text-amber-400" /> Бизнес & SmartPlace Pro</span>
+                <span className="text-[10px] text-amber-400 font-mono">49k₮</span>
               </Link>
 
               <Link 

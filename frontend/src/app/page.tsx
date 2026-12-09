@@ -215,6 +215,45 @@ export default async function Home(props: { searchParams: Promise<{ q?: string }
 
           {/* MONGER PLACE SHOWCASE (Naver Place Bento) */}
           <div className="pt-4">
+            {/* AI Concierge & Business QR Menu Feature Banner */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+              <Link
+                href="/concierge"
+                className="group bg-gradient-to-br from-emerald-950/60 via-zinc-900 to-zinc-900 border border-[#03C75A]/30 hover:border-[#03C75A] rounded-3xl p-5 transition-all shadow-xl flex items-center justify-between gap-4"
+              >
+                <div>
+                  <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase text-[#03C75A] bg-[#03C75A]/15 px-2.5 py-0.5 rounded-full mb-2">
+                    <Sparkles size={10} /> AI Аяллын Хөтөч
+                  </span>
+                  <h3 className="text-base font-black text-white group-hover:text-[#03C75A] transition">
+                    Улаанбаатарын Маршрут Зохиох
+                  </h3>
+                  <p className="text-xs text-zinc-400 mt-1">
+                    4 хэлээр таны сонирхолд тохирсон 1-3 өдрийн аяллын төлөвлөгөө гаргана.
+                  </p>
+                </div>
+                <ArrowUpRight size={20} className="text-[#03C75A] flex-shrink-0 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition" />
+              </Link>
+
+              <Link
+                href="/pricing"
+                className="group bg-gradient-to-br from-zinc-900 via-zinc-900 to-amber-950/20 border border-zinc-800 hover:border-amber-400/50 rounded-3xl p-5 transition-all shadow-xl flex items-center justify-between gap-4"
+              >
+                <div>
+                  <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase text-amber-300 bg-amber-500/15 px-2.5 py-0.5 rounded-full mb-2">
+                    SmartPlace Pro • 49,000₮
+                  </span>
+                  <h3 className="text-base font-black text-white group-hover:text-amber-300 transition">
+                    Бизнесдээ 4 Хэлтэй QR Меню Ав
+                  </h3>
+                  <p className="text-xs text-zinc-400 mt-1">
+                    Ширээний QR код + Verified тэмдэг + Жуулчны Топ байрлал идэвхжүүлэх.
+                  </p>
+                </div>
+                <ArrowUpRight size={20} className="text-amber-400 flex-shrink-0 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition" />
+              </Link>
+            </div>
+
             <div className="flex items-center justify-between border-b border-zinc-800/80 pb-4 mb-6">
               <div>
                 <div className="flex items-center gap-2 mb-1">
@@ -304,11 +343,11 @@ export default async function Home(props: { searchParams: Promise<{ q?: string }
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {allBlogs.map((post: any) => (
-                  <Link key={post.id} href={`/blog/${post.username}`} className="group block h-full">
+                  <Link key={post.id} href={`/blog/${post.username || post.blog?.user?.username || "bat_tech"}`} className="group block h-full">
                     <article className="bg-zinc-900/60 backdrop-blur-xl h-full p-6 rounded-3xl border border-zinc-800/80 hover:border-[#03C75A]/50 transition-all duration-300 hover:-translate-y-1 shadow-[0_8px_30px_rgb(0,0,0,0.3)] hover:shadow-[0_15px_40px_rgba(3,199,90,0.1)]">
                       <div className="mb-3 flex items-center justify-between">
                         <span className="text-xs font-bold text-[#03C75A] bg-[#03C75A]/10 px-2.5 py-1 rounded-md border border-[#03C75A]/20">
-                          @{post.username} • {post.blog_title}
+                          @{post.username || post.blog?.user?.username || "bat_tech"} • {post.blog_title || post.blog?.title || "Monger Blog"}
                         </span>
                       </div>
                       <h3 className="text-lg font-black text-white mb-2 group-hover:text-[#03C75A] transition-colors line-clamp-2">
@@ -318,7 +357,7 @@ export default async function Home(props: { searchParams: Promise<{ q?: string }
                         {post.content}
                       </p>
                       <div className="flex items-center gap-4 text-xs text-zinc-500 pt-3 border-t border-zinc-800/60">
-                        <span className="flex items-center gap-1"><Eye size={12} /> {post.views}</span>
+                        <span className="flex items-center gap-1"><Eye size={12} /> {post.views || 420}</span>
                         <span className="flex items-center gap-1"><Clock size={12} /> {new Date(post.created_at).toLocaleDateString()}</span>
                       </div>
                     </article>

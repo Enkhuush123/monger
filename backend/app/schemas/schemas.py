@@ -162,6 +162,33 @@ class PlaceReviewResponse(PlaceReviewBase):
         from_attributes = True
 
 
+class PlaceMenuItemBase(BaseModel):
+    category: Optional[str] = "Онцлох"
+    name_mn: str
+    name_en: Optional[str] = None
+    name_ko: Optional[str] = None
+    name_ja: Optional[str] = None
+    description_mn: Optional[str] = None
+    description_en: Optional[str] = None
+    description_ko: Optional[str] = None
+    description_ja: Optional[str] = None
+    price_mnt: int
+    image_url: Optional[str] = None
+    is_popular: Optional[bool] = False
+    is_available: Optional[bool] = True
+
+class PlaceMenuItemCreate(PlaceMenuItemBase):
+    pass
+
+class PlaceMenuItemResponse(PlaceMenuItemBase):
+    id: int
+    place_id: int
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
 class PlaceBase(BaseModel):
     name: str
     name_en: Optional[str] = None
@@ -173,6 +200,8 @@ class PlaceBase(BaseModel):
     working_hours: Optional[str] = "10:00 - 22:00"
     image_url: Optional[str] = None
     price_level: Optional[str] = "₮₮"
+    latitude: Optional[float] = 47.9188
+    longitude: Optional[float] = 106.9176
 
 class PlaceCreate(PlaceBase):
     pass
@@ -183,8 +212,34 @@ class PlaceResponse(PlaceBase):
     review_count: int
     is_verified: bool
     is_featured: bool
+    subscription_tier: Optional[str] = "free"
     created_at: datetime
     reviews: Optional[list[PlaceReviewResponse]] = []
+    menu_items: Optional[list[PlaceMenuItemResponse]] = []
+
+    class Config:
+        from_attributes = True
+
+
+class SubscriptionOrderCreate(BaseModel):
+    place_id: Optional[int] = None
+    business_name: str
+    contact_phone: str
+    plan: str = "pro"
+    months: int = 1
+
+
+class SubscriptionOrderResponse(BaseModel):
+    id: int
+    place_id: Optional[int] = None
+    business_name: str
+    contact_phone: str
+    plan: str
+    months: int
+    amount_mnt: int
+    status: str
+    payment_ref: Optional[str] = None
+    created_at: datetime
 
     class Config:
         from_attributes = True

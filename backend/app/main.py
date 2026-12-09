@@ -3,9 +3,20 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app.api.v1 import auth, users, categories, articles, blogs, ads, places, upload
+from app.api.v1 import (
+    auth,
+    users,
+    categories,
+    articles,
+    blogs,
+    ads,
+    places,
+    upload,
+    concierge,
+    subscriptions,
+)
 from app.core.config import settings
-from app.db.database import SessionLocal, Base, engine
+from app.db.database import SessionLocal, Base, engine, ensure_schema_columns
 from app.services.ai_news_bot import publish_auto_news
 from app.db.seed import seed
 from app.db.seed_places import seed_places
@@ -13,7 +24,7 @@ from app.db.seed_places import seed_places
 app = FastAPI(
     title=settings.PROJECT_NAME,
     description="Backend API for Monger (Mongolian Naver)",
-    version="0.1.0",
+    version="0.2.0",
 )
 
 # Static files for direct user uploads
@@ -39,17 +50,21 @@ app.include_router(blogs.router, prefix="/api/v1/blogs", tags=["Blogs"])
 app.include_router(ads.router, prefix="/api/v1/ads", tags=["Ads & Monetization"])
 app.include_router(places.router, prefix="/api/v1/places", tags=["Places & Reviews"])
 app.include_router(upload.router, prefix="/api/v1/upload", tags=["File Upload"])
+app.include_router(concierge.router, prefix="/api/v1/concierge", tags=["AI Travel Concierge"])
+app.include_router(subscriptions.router, prefix="/api/v1/subscriptions", tags=["SmartPlace Subscriptions"])
+
 
 @app.on_event("startup")
 def startup_event():
-    # 1. Ensure tables exist
+    # 1. Ensure tables & columns exist
     try:
         Base.metadata.create_all(bind=engine)
+        ensure_schema_columns()
         print("Database schema created / verified.")
     except Exception as e:
         print("Schema init notice:", e)
 
-    # 2. Seed default users, categories, places
+    # 2. Seed default users, categories, places & 4-lang menus
     try:
         seed()
     except Exception as e:
@@ -74,13 +89,15 @@ def startup_event():
     finally:
         db.close()
 
+
 @app.get("/")
 @app.get("/api/v1")
 def read_root():
     return {
         "message": "Welcome to Monger API. Visit /docs for Swagger UI.",
-        "status": "online"
+        "status": "online",
     }
+
 
 @app.get("/health")
 @app.get("/api/v1/health")
@@ -88,5 +105,5 @@ def health_check():
     return {
         "status": "healthy",
         "service": "monger-backend",
-        "version": "0.1.0"
+        "version": "0.2.0",
     }

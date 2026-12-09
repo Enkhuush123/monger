@@ -126,11 +126,15 @@ class Place(Base):
     is_verified = Column(Boolean, default=False) # SmartPlace verified badge
     is_featured = Column(Boolean, default=False) # Sponsored / Top recommendation
     price_level = Column(String, default="₮₮") # ₮, ₮₮, ₮₮₮
+    latitude = Column(Float, nullable=True, default=47.9188)
+    longitude = Column(Float, nullable=True, default=106.9176)
+    subscription_tier = Column(String, default="free")
     
     owner_id = Column(Integer, ForeignKey("users.id"), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     reviews = relationship("PlaceReview", back_populates="place", cascade="all, delete-orphan")
+    menu_items = relationship("PlaceMenuItem", back_populates="place", cascade="all, delete-orphan")
     owner = relationship("User")
 
 
@@ -147,4 +151,43 @@ class PlaceReview(Base):
 
     place = relationship("Place", back_populates="reviews")
     user = relationship("User")
+
+
+class PlaceMenuItem(Base):
+    __tablename__ = "place_menu_items"
+
+    id = Column(Integer, primary_key=True, index=True)
+    place_id = Column(Integer, ForeignKey("places.id"), nullable=False)
+    category = Column(String, default="Онцлох")
+    name_mn = Column(String, nullable=False)
+    name_en = Column(String, nullable=True)
+    name_ko = Column(String, nullable=True)
+    name_ja = Column(String, nullable=True)
+    description_mn = Column(Text, nullable=True)
+    description_en = Column(Text, nullable=True)
+    description_ko = Column(Text, nullable=True)
+    description_ja = Column(Text, nullable=True)
+    price_mnt = Column(Integer, nullable=False)
+    image_url = Column(String, nullable=True)
+    is_popular = Column(Boolean, default=False)
+    is_available = Column(Boolean, default=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    place = relationship("Place", back_populates="menu_items")
+
+
+class SubscriptionOrder(Base):
+    __tablename__ = "subscription_orders"
+
+    id = Column(Integer, primary_key=True, index=True)
+    place_id = Column(Integer, ForeignKey("places.id"), nullable=True)
+    business_name = Column(String, nullable=False)
+    contact_phone = Column(String, nullable=False)
+    plan = Column(String, default="pro")
+    months = Column(Integer, default=1)
+    amount_mnt = Column(Integer, nullable=False)
+    status = Column(String, default="pending", index=True)
+    payment_ref = Column(String, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
 

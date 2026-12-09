@@ -4,8 +4,15 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func, or_
 
 from app.db.database import get_db
-from app.db.models import Place, PlaceReview
-from app.schemas.schemas import PlaceCreate, PlaceResponse, PlaceReviewCreate, PlaceReviewResponse
+from app.db.models import Place, PlaceReview, PlaceMenuItem
+from app.schemas.schemas import (
+    PlaceCreate,
+    PlaceResponse,
+    PlaceReviewCreate,
+    PlaceReviewResponse,
+    PlaceMenuItemCreate,
+    PlaceMenuItemResponse,
+)
 
 router = APIRouter()
 
@@ -76,10 +83,13 @@ def create_place(place_in: PlaceCreate, db: Session = Depends(get_db)):
         working_hours=place_in.working_hours,
         image_url=place_in.image_url,
         price_level=place_in.price_level,
+        latitude=place_in.latitude if place_in.latitude is not None else 47.9188,
+        longitude=place_in.longitude if place_in.longitude is not None else 106.9176,
         rating=5.0,
         review_count=0,
         is_verified=False,
-        is_featured=False
+        is_featured=False,
+        subscription_tier="free",
     )
     db.add(db_place)
     db.commit()
@@ -131,3 +141,65 @@ def claim_place_smartplace(place_id: int, db: Session = Depends(get_db)):
     place.is_verified = True
     db.commit()
     return {"success": True, "message": "Байгууллагын профайл амжилттай баталгаажлаа!"}
+
+
+@router.get("/{place_id}/menu", response_model=List[PlaceMenuItemResponse])
+def get_place_menu(place_id: int, db: Session = Depends(get_db)):
+    """
+    Газрын 4 хэлтэй дижитал QR цэсийг авах
+    """
+    place = db.query(Place).filter(Place.id == place_id).first()
+    if not place:
+        raise HTTPException(status_code=404, detail="Газар олдсонгүй")
+    items = (
+        db.query(PlaceMenuItem)
+        .filter(PlaceMenuItem.place_id == place_id)
+        .order_by(PlaceMenuItem.is_popular.desc(), PlaceMenuItem.id.asc())
+        .all()
+    )
+    return items
+
+
+@router.post("/{place_id}/menu", response_model=PlaceMenuItemResponse)
+def add_place_menu_item(place_id: int, item_in: PlaceMenuItemCreate, db: Session = Depends(get_db)):
+    """
+    4 хэлтэй цэсэнд шинэ хоол / ундаа / үйлчилгээ нэмэх
+    """
+    place = db.query(Place).filter(Place.id == place_id).first()
+    if not place:
+        raise HTTPException(status_code=404, detail="Газар олдсонгүй")
+
+    new_item = PlaceMenuItem(
+        place_id=place_id,
+        category=item_in.category or "Онцлох",
+        name_mn=item_in.name_mn,
+        name_en=item_in.name_en,
+        name_ko=item_in.name_ko,
+        name_ja=item_in.name_ja,
+        description_mn=item_in.description_mn,
+        description_en=item_in.description_en,
+        description_ko=item_in.description_ko,
+        description_ja=item_in.description_ja,
+        price_mnt=item_in.price_mnt,
+        image_url=item_in.image_url,
+        is_popular=bool(item_in.is_popular),
+        is_available=True if item_in.is_available is None else item_in.is_available,
+    )
+    db.add(new_item)
+    db.commit()
+    db.refresh(new_item)
+    return new_item
+
+
+@router.delete("/{place_id}/menu/{item_id}")
+def delete_place_menu_item(place_id: int, item_id: int, db: Session = Depends(get_db)):
+    item = (
+        db.query(PlaceMenuItem)
+        .filter(PlaceMenuItem.place_id == place_id, PlaceMenuItem.id == item_id)
+        .first()
+    )
+    if not item:
+        raise HTTPException(status_code=404, detail="Цэсний бүтээгдэхүүн олдсонгүй")
+    db.delete(item)
+    db.commit()
+    return {"success": True}
