@@ -113,6 +113,26 @@ def _chunk_text(text: str, max_len: int = 420) -> List[str]:
     return chunks
 
 
+def _translate_chunk_vercel(chunk: str) -> Optional[str]:
+    url = "https://monger2.vercel.app/api/translate"
+    payload = json.dumps({"text": chunk, "targetLang": "mn"}).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=payload,
+        headers={
+            "Content-Type": "application/json",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+        out = (data.get("translated") or "").strip()
+        if out and _has_cyrillic(out):
+            return out
+    return None
+
+
 def _translate_chunk_google_gtx(chunk: str) -> Optional[str]:
     url = (
         "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=mn&dt=t&q="
@@ -184,6 +204,7 @@ def translate_to_mongolian(text: str) -> str:
     for chunk in chunks:
         translated_chunk: Optional[str] = None
         for provider in (
+            _translate_chunk_vercel,
             _translate_chunk_google_gtx,
             _translate_chunk_mymemory,
             _translate_chunk_google_mobile,
@@ -518,13 +539,9 @@ def cleanup_stale_or_untranslated_ai_articles(db: Session) -> int:
     for art in ai_articles:
         norm = _normalize_title(art.title)
         is_untranslated = not _has_cyrillic(art.title)
-        is_legacy_template = (
-            "Дэлхийн тэргүүлэгч мэдээллийн эх сурвалж" in (art.content or "")
-            or "Monger AI систем" in (art.content or "")
-        )
         is_duplicate = not norm or norm in seen_titles
 
-        if is_untranslated or is_legacy_template or is_duplicate:
+        if is_untranslated or is_duplicate:
             db.delete(art)
             deleted += 1
         else:

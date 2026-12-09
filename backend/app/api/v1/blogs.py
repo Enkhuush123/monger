@@ -9,6 +9,7 @@ from app.api.v1.users import get_current_user
 
 router = APIRouter()
 
+@router.post("", response_model=BlogResponse)
 @router.post("/", response_model=BlogResponse)
 def create_blog(
     blog: BlogCreate, 
@@ -29,6 +30,23 @@ def create_blog(
     db.commit()
     db.refresh(db_blog)
     return db_blog
+
+
+@router.put("", response_model=BlogResponse)
+@router.put("/", response_model=BlogResponse)
+def update_blog(
+    blog: BlogCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    existing_blog = db.query(Blog).filter(Blog.user_id == current_user.id).first()
+    if not existing_blog:
+        raise HTTPException(status_code=404, detail="Блог олдсонгүй.")
+    existing_blog.title = blog.title
+    existing_blog.description = blog.description
+    db.commit()
+    db.refresh(existing_blog)
+    return existing_blog
 
 @router.get("/{username}", response_model=BlogResponse)
 def get_blog_by_username(username: str, db: Session = Depends(get_db)):
@@ -61,10 +79,12 @@ def get_all_blog_posts(skip: int = 0, limit: int = 10, db: Session = Depends(get
             "views": post.views,
             "created_at": post.created_at,
             "blog_title": blog.title,
+            "blog_description": blog.description or "",
             "username": user.username
         })
     return result
 
+@router.post("/posts", response_model=BlogPostResponse)
 @router.post("/posts/", response_model=BlogPostResponse)
 def create_blog_post(
     post: BlogPostCreate, 

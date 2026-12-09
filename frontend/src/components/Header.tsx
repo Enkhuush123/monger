@@ -200,7 +200,7 @@ export default function Header({ q = "" }: { q?: string }) {
 
             {isLoggedIn ? (
               <div className="flex items-center gap-1.5 pl-1.5 border-l border-zinc-800">
-                {["journalist", "admin"].includes(userRole) ? (
+                {userRole === "admin" ? (
                   <Link
                     href="/write"
                     className="flex items-center gap-1 text-xs font-extrabold px-3.5 py-1.5 rounded-full bg-[#03C75A] text-black hover:bg-[#02b350] transition shadow-md shadow-[#03C75A]/20"
@@ -374,7 +374,7 @@ export default function Header({ q = "" }: { q?: string }) {
 
               {isLoggedIn ? (
                 <>
-                  {["journalist", "admin"].includes(userRole) ? (
+                  {userRole === "admin" ? (
                     <Link
                       href="/write"
                       onClick={() => setIsMobileMenuOpen(false)}

@@ -38,7 +38,10 @@ export default function Login() {
 
       const data = await res.json();
       localStorage.setItem("token", data.access_token);
-      window.location.href = "/";
+      const params = new URLSearchParams(window.location.search);
+      const nextRaw = params.get("next") || "/";
+      const safeNext = nextRaw.startsWith("/") && !nextRaw.startsWith("//") ? nextRaw : "/";
+      window.location.href = safeNext;
     } catch (err: any) {
       setError(err.message);
     } finally {

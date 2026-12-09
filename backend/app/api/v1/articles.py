@@ -85,6 +85,7 @@ def trigger_ai_news_refresh_all(
     """
     return refresh_all_ai_news(db, items_per_topic=count_per_topic)
 
+@router.post("", response_model=ArticleResponse)
 @router.post("/", response_model=ArticleResponse)
 def create_article(
     article: ArticleCreate, 
@@ -92,12 +93,12 @@ def create_article(
     current_user: User = Depends(get_current_user)
 ):
     """
-    Шинэ мэдээ оруулах (Зөвхөн сэтгүүлч эсвэл админ)
+    Шинэ мэдээ оруулах (Зөвхөн админ)
     """
-    if current_user.role not in ["journalist", "admin"]:
+    if current_user.role != "admin":
         raise HTTPException(
             status_code=403, 
-            detail="Та мэдээ оруулах эрхгүй байна. Зөвхөн сэтгүүлч эсвэл админ мэдээ оруулах боломжтой."
+            detail="Зөвхөн админ мэдээ нийтлэх боломжтой."
         )
     db_article = Article(
         title=article.title,

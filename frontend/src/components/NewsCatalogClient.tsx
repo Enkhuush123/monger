@@ -14,7 +14,6 @@ import {
   Eye,
   Clock,
   ArrowUpRight,
-  Edit3,
   Megaphone,
   Sparkles,
   User,
@@ -205,13 +204,6 @@ export default function NewsCatalogClient({
               </h1>
               <p className="text-xs sm:text-sm text-zinc-400 mt-1">{nT.sub}</p>
             </div>
-
-            <Link
-              href="/write"
-              className="inline-flex items-center gap-2 bg-[#03C75A] hover:bg-[#02b350] text-black font-black text-xs px-5 py-3 rounded-full transition shadow-lg shadow-[#03C75A]/25 self-start"
-            >
-              <Edit3 size={14} /> {nT.postBtn}
-            </Link>
           </div>
 
           <form onSubmit={handleSearch} className="relative max-w-xl z-10">
