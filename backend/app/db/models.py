@@ -52,6 +52,7 @@ class Blog(Base):
     id = Column(Integer, primary_key=True, index=True)
     title = Column(String, nullable=False)
     description = Column(String, nullable=True)
+    followers = Column(Integer, default=0)
     user_id = Column(Integer, ForeignKey("users.id"), unique=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
@@ -75,6 +76,16 @@ class BlogPost(Base):
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
     blog = relationship("Blog", back_populates="posts")
+
+
+class BlogComment(Base):
+    __tablename__ = "blog_comments"
+
+    id = Column(Integer, primary_key=True, index=True)
+    post_id = Column(Integer, ForeignKey("blog_posts.id"), nullable=False, index=True)
+    author_name = Column(String, nullable=False, default="Зочин")
+    content = Column(Text, nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 
 class SearchTrend(Base):

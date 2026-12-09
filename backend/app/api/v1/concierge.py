@@ -26,13 +26,24 @@ STYLE_CATEGORIES = {
 }
 
 TIME_SLOTS = [
-    ("09:30", "Өглөөний эхлэл", "아침 일정", "Morning Start", "午前のスタート"),
-    ("11:30", "Кофе & Ажил", "커피 & 휴식", "Coffee Break", "コーヒータイム"),
-    ("13:30", "Үдийн зоог", "점심 식사", "Lunch & Dining", "ランチ"),
-    ("16:00", "Үзвэр & Зугаалга", "관광 명소", "Afternoon Sightseeing", "観光スポット"),
-    ("19:30", "Оройн хоол", "저녁 식사", "Dinner Spot", "ディナー"),
-    ("21:30", "Шөнийн амьдрал", "나이트라이프", "Evening Lounge", "ナイトライフ"),
+    ("10:00", "Өглөө", "오전 코스", "Morning", "午前"),
+    ("13:30", "Өдөр", "오후 코스", "Afternoon", "午後"),
+    ("18:30", "Орой", "저녁 코스", "Evening", "夜"),
 ]
+
+CATEGORY_ALIASES = {
+    "cafe": ["кофе", "кафе", "kofe", "kafe", "coffee", "cafe", "латте", "эспрессо", "ажлын", "чимээгүй", "카페", "커피", "カフェ"],
+    "restaurant": ["хоол", "ресторан", "hool", "kool", "xool", "restoran", "food", "dinner", "lunch", "restaurant", "맛집", "식당", "음식", "レストラン", "グルメ"],
+    "attraction": ["музей", "үзвэр", "соёл", "сүм", "muzei", "museum", "culture", "history", "temple", "park", "박물관", "명소", "観光", "博物館"],
+    "nightlife": ["жазз", "клуб", "лоунж", "баар", "шөнийн", "jazz", "club", "lounge", "bar", "night", "nightlife", "재즈", "야경", "바", "ジャズ", "バー"],
+    "hotel": ["буудал", "зочид", "hotel", "stay", "lounge", "spa", "호텔", "숙소", "ホテル"],
+}
+
+PRICE_MAP = {
+    "₮": 25000,
+    "₮₮": 45000,
+    "₮₮₮": 95000,
+}
 
 TITLES = {
     "all": {
@@ -121,25 +132,39 @@ def generate_concierge_plan(req: ConciergeRequest, db: Session = Depends(get_db)
     ordered_pool = preferred + fallback_rest
 
     if req.query.strip():
-        boosted = [
-            p for p in ordered_pool
-            if matches_mn_query(
-                [p.name, p.name_en, p.description, p.description_en, p.category, p.address],
-                req.query,
-            )
-        ]
-        if boosted:
-            rest = [p for p in ordered_pool if p not in boosted]
-            ordered_pool = boosted + rest
+        tokens = [t.strip() for t in req.query.replace(",", " ").split() if len(t.strip()) >= 2]
+        cat_hits = set()
+        for cat, keywords in CATEGORY_ALIASES.items():
+            for kw in keywords:
+                if any(kw in tok.lower() or tok.lower() in kw for tok in tokens):
+                    cat_hits.add(cat)
+
+        scored = []
+        for idx, p in enumerate(ordered_pool):
+            score = 0
+            if p.category in cat_hits:
+                score += 6
+            if p.category in allowed_cats and style != "all":
+                score += 2
+            fields = [p.name, p.name_en, p.description, p.description_en, p.category, p.address]
+            for tok in tokens:
+                if matches_mn_query(fields, tok):
+                    score += 5
+            scored.append((score, -idx, p))
+
+        scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
+        ordered_pool = [item[2] for item in scored]
 
     target_stops = min(len(ordered_pool), max(3, days * 3))
     selected = ordered_pool[:target_stops]
 
     stops = []
     slot_lang_idx = {"mn": 1, "ko": 2, "en": 3, "ja": 4}[lang]
+    estimated_budget_mnt = 0
     for idx, pl in enumerate(selected):
-        slot = TIME_SLOTS[idx % len(TIME_SLOTS)]
+        slot = TIME_SLOTS[idx % 3]
         day_num = (idx // 3) + 1
+        estimated_budget_mnt += PRICE_MAP.get(pl.price_level or "₮₮", 45000)
         stops.append({
             "day": day_num,
             "time_slot": slot[0],
@@ -163,7 +188,6 @@ def generate_concierge_plan(req: ConciergeRequest, db: Session = Depends(get_db)
             },
         })
 
-    estimated_budget_mnt = days * 145000
     summaries = {
         "mn": f"{days} өдрийн хугацаанд Улаанбаатарын онцлох {len(stops)} газраар аялах маршрут.",
         "ko": f"{days}일 동안 울란바토르 최고의 명소·카페·맛집 {len(stops)}곳을 효율적으로 둘러보는 코스입니다.",

@@ -83,6 +83,7 @@ class BlogCreate(BlogBase):
 class BlogResponse(BlogBase):
     id: int
     user_id: int
+    followers: int = 0
     created_at: datetime
     owner: UserResponse
 
@@ -106,6 +107,22 @@ class BlogPostResponse(BlogPostBase):
     created_at: datetime
     updated_at: Optional[datetime] = None
     
+    class Config:
+        from_attributes = True
+
+
+class BlogCommentCreate(BaseModel):
+    author_name: Optional[str] = None
+    content: str
+
+
+class BlogCommentResponse(BaseModel):
+    id: int
+    post_id: int
+    author_name: str
+    content: str
+    created_at: datetime
+
     class Config:
         from_attributes = True
 

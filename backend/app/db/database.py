@@ -34,6 +34,11 @@ def ensure_schema_columns():
             if "likes" not in existing_bp_cols:
                 alter_statements.append("ALTER TABLE blog_posts ADD COLUMN likes INTEGER DEFAULT 0")
 
+        if inspector.has_table("blogs"):
+            existing_blog_cols = {col["name"] for col in inspector.get_columns("blogs")}
+            if "followers" not in existing_blog_cols:
+                alter_statements.append("ALTER TABLE blogs ADD COLUMN followers INTEGER DEFAULT 0")
+
         if alter_statements:
             with engine.begin() as conn:
                 for stmt in alter_statements:

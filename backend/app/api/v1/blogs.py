@@ -3,9 +3,16 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
-from app.db.models import Blog, BlogPost, User
+from app.db.models import Blog, BlogPost, BlogComment, User
 from app.core.mn_search import matches_mn_query
-from app.schemas.schemas import BlogResponse, BlogCreate, BlogPostResponse, BlogPostCreate
+from app.schemas.schemas import (
+    BlogResponse,
+    BlogCreate,
+    BlogPostResponse,
+    BlogPostCreate,
+    BlogCommentCreate,
+    BlogCommentResponse,
+)
 from app.api.v1.users import get_current_user
 
 router = APIRouter()
@@ -129,6 +136,50 @@ def track_blog_post_like(post_id: int, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(post)
     return {"id": post.id, "likes": post.likes}
+
+@router.get("/posts/{post_id}/comments", response_model=List[BlogCommentResponse])
+def get_blog_post_comments(post_id: int, db: Session = Depends(get_db)):
+    return (
+        db.query(BlogComment)
+        .filter(BlogComment.post_id == post_id)
+        .order_by(BlogComment.created_at.desc())
+        .all()
+    )
+
+@router.post("/posts/{post_id}/comments", response_model=BlogCommentResponse)
+def create_blog_post_comment(
+    post_id: int,
+    comment: BlogCommentCreate,
+    db: Session = Depends(get_db),
+):
+    post = db.query(BlogPost).filter(BlogPost.id == post_id).first()
+    if not post:
+        raise HTTPException(status_code=404, detail="Нийтлэл олдсонгүй")
+    cleaned_content = (comment.content or "").strip()
+    if not cleaned_content:
+        raise HTTPException(status_code=400, detail="Сэтгэгдэл хоосон байж болохгүй.")
+    db_comment = BlogComment(
+        post_id=post_id,
+        author_name=(comment.author_name or "").strip() or "Зочин",
+        content=cleaned_content,
+    )
+    db.add(db_comment)
+    db.commit()
+    db.refresh(db_comment)
+    return db_comment
+
+@router.post("/{username}/follow")
+def follow_blog(username: str, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.username == username).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="Хэрэглэгч олдсонгүй")
+    blog = db.query(Blog).filter(Blog.user_id == user.id).first()
+    if not blog:
+        raise HTTPException(status_code=404, detail="Блог олдсонгүй")
+    blog.followers = (blog.followers or 0) + 1
+    db.commit()
+    db.refresh(blog)
+    return {"username": username, "followers": blog.followers}
 
 @router.get("/{username}", response_model=BlogResponse)
 def get_blog_by_username(username: str, db: Session = Depends(get_db)):

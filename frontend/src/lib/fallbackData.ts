@@ -481,7 +481,7 @@ export const DEFAULT_ARTICLES = [
     category: { name: "Технологи", slug: "tech" },
     author: { username: "monger_reporter" },
     read_minutes: 3,
-    views: 2450,
+    views: 0,
     created_at: "2025-12-08T08:00:00Z"
   },
   {
@@ -492,7 +492,7 @@ export const DEFAULT_ARTICLES = [
     category: { name: "Эдийн засаг", slug: "economy" },
     author: { username: "finance_ub" },
     read_minutes: 4,
-    views: 1820,
+    views: 0,
     created_at: "2025-12-08T06:15:00Z"
   },
   {
@@ -503,7 +503,7 @@ export const DEFAULT_ARTICLES = [
     category: { name: "Аялал & Соёл", slug: "travel" },
     author: { username: "nomad_travel" },
     read_minutes: 3,
-    views: 2140,
+    views: 0,
     created_at: "2025-12-07T14:30:00Z"
   },
   {
@@ -514,7 +514,7 @@ export const DEFAULT_ARTICLES = [
     category: { name: "Технологи", slug: "tech" },
     author: { username: "tech_daily" },
     read_minutes: 3,
-    views: 3100,
+    views: 0,
     created_at: "2025-12-07T09:00:00Z"
   },
   {
@@ -525,7 +525,7 @@ export const DEFAULT_ARTICLES = [
     category: { name: "Нийгэм", slug: "society" },
     author: { username: "city_watch" },
     read_minutes: 4,
-    views: 1590,
+    views: 0,
     created_at: "2025-12-06T12:20:00Z"
   },
   {
@@ -536,7 +536,7 @@ export const DEFAULT_ARTICLES = [
     category: { name: "Дэлхий", slug: "world" },
     author: { username: "global_pulse" },
     read_minutes: 5,
-    views: 1740,
+    views: 0,
     created_at: "2025-12-06T08:10:00Z"
   },
   {
@@ -547,7 +547,7 @@ export const DEFAULT_ARTICLES = [
     category: { name: "Аялал & Соёл", slug: "travel" },
     author: { username: "culture_mn" },
     read_minutes: 3,
-    views: 1410,
+    views: 0,
     created_at: "2025-12-05T15:00:00Z"
   },
   {
@@ -558,7 +558,7 @@ export const DEFAULT_ARTICLES = [
     category: { name: "Нийгэм", slug: "society" },
     author: { username: "monger_reporter" },
     read_minutes: 3,
-    views: 1960,
+    views: 0,
     created_at: "2025-12-05T10:30:00Z"
   }
 ];
@@ -585,7 +585,7 @@ export const DEFAULT_BLOGS = [
     likes: 84,
     username: "bat_tech",
     blog_title: "Tech Frontier Mongolia",
-    views: 1280,
+    views: 0,
     blog: {
       title: "Tech Frontier Mongolia",
       user: { username: "bat_tech" }
@@ -602,7 +602,7 @@ export const DEFAULT_BLOGS = [
     likes: 112,
     username: "nomad_travel",
     blog_title: "UB Nomad Guide",
-    views: 940,
+    views: 0,
     blog: {
       title: "UB Nomad Guide",
       user: { username: "nomad_travel" }
@@ -619,7 +619,7 @@ export const DEFAULT_BLOGS = [
     likes: 145,
     username: "seoul_to_ub",
     blog_title: "Korea-Mongolia Bridge",
-    views: 1620,
+    views: 0,
     blog: {
       title: "Korea-Mongolia Bridge",
       user: { username: "seoul_to_ub" }
@@ -636,7 +636,7 @@ export const DEFAULT_BLOGS = [
     likes: 67,
     username: "ub_growth",
     blog_title: "Mongolia B2B Playbook",
-    views: 830,
+    views: 0,
     blog: {
       title: "Mongolia B2B Playbook",
       user: { username: "ub_growth" }
@@ -653,7 +653,7 @@ export const DEFAULT_BLOGS = [
     likes: 93,
     username: "night_owl_ub",
     blog_title: "UB Lifestyle Journal",
-    views: 1120,
+    views: 0,
     blog: {
       title: "UB Lifestyle Journal",
       user: { username: "night_owl_ub" }
@@ -670,7 +670,7 @@ export const DEFAULT_BLOGS = [
     likes: 128,
     username: "bat_tech",
     blog_title: "Tech Frontier Mongolia",
-    views: 1490,
+    views: 0,
     blog: {
       title: "Tech Frontier Mongolia",
       user: { username: "bat_tech" }

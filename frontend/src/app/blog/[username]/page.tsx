@@ -53,6 +53,7 @@ export default async function UserBlog({
     blog = {
       title: matched ? matched.blog.title : `${username} блог`,
       description: CREATOR_BIOS[username] || "",
+      followers: 0,
       user: { username },
     };
     if (posts.length === 0) {
