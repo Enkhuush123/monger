@@ -420,7 +420,7 @@ export default function HomeClient({
                 {allBlogs.map((post: any) => (
                   <Link
                     key={post.id}
-                    href={`/blog/${post.username || post.blog?.user?.username || "bat_tech"}`}
+                    href={`/blog/${encodeURIComponent(post.username || post.blog?.user?.username || "bat_tech")}?post=${post.id}`}
                     className="group block h-full"
                   >
                     <article className="bg-zinc-900/60 backdrop-blur-xl h-full rounded-3xl border border-zinc-800/80 hover:border-[#03C75A]/50 transition-all duration-300 hover:-translate-y-1 shadow-[0_8px_30px_rgb(0,0,0,0.3)] hover:shadow-[0_15px_40px_rgba(3,199,90,0.1)] overflow-hidden flex flex-col justify-between">

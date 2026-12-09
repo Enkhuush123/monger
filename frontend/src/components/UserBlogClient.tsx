@@ -30,6 +30,21 @@ interface UserBlogClientProps {
   blog: any;
   posts: any[];
   isFallback?: boolean;
+  initialPostId?: number | null;
+}
+
+function resolveInitialPostId(
+  list: any[],
+  preferredId: number | null | undefined
+): number | null {
+  if (!Array.isArray(list) || list.length === 0) return null;
+  if (
+    preferredId != null &&
+    list.some((p) => Number(p.id) === Number(preferredId))
+  ) {
+    return Number(preferredId);
+  }
+  return list[0].id ?? null;
 }
 
 const NAVER_BLOG_UI: Record<Lang, {
@@ -129,6 +144,7 @@ export default function UserBlogClient({
   blog,
   posts,
   isFallback = false,
+  initialPostId = null,
 }: UserBlogClientProps) {
   const { lang, t } = useLanguage();
   const ui = NAVER_BLOG_UI[lang];
@@ -136,8 +152,8 @@ export default function UserBlogClient({
   const [currentBlog, setCurrentBlog] = useState<any>(blog);
   const [currentPosts, setCurrentPosts] = useState<any[]>(posts);
   const [hasLivePosts, setHasLivePosts] = useState<boolean>(!isFallback);
-  const [activePostId, setActivePostId] = useState<number | null>(
-    posts && posts.length > 0 ? posts[0].id : null
+  const [activePostId, setActivePostId] = useState<number | null>(() =>
+    resolveInitialPostId(posts, initialPostId)
   );
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [followed, setFollowed] = useState<boolean>(false);
@@ -165,9 +181,9 @@ export default function UserBlogClient({
     setHasLivePosts(!isFallback);
     setFollowerCount(blog?.followers ?? 0);
     if (posts && posts.length > 0) {
-      setActivePostId(posts[0].id);
+      setActivePostId(resolveInitialPostId(posts, initialPostId));
     }
-  }, [blog, posts, isFallback]);
+  }, [blog, posts, isFallback, initialPostId]);
 
   useEffect(() => {
     if (!isFallback) return;
@@ -189,7 +205,9 @@ export default function UserBlogClient({
         if (Array.isArray(pData)) {
           setCurrentPosts(pData);
           setHasLivePosts(true);
-          if (pData.length > 0) setActivePostId(pData[0].id);
+          if (pData.length > 0) {
+            setActivePostId(resolveInitialPostId(pData, initialPostId));
+          }
         }
       })
       .catch(() => {});
@@ -197,7 +215,7 @@ export default function UserBlogClient({
     return () => {
       cancelled = true;
     };
-  }, [isFallback, username]);
+  }, [isFallback, username, initialPostId]);
 
   const filteredPosts = useMemo(() => {
     if (!searchQuery.trim()) return currentPosts;

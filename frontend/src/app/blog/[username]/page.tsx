@@ -13,11 +13,16 @@ const CREATOR_BIOS: Record<string, string> = {
 
 export default async function UserBlog({
   params,
+  searchParams,
 }: {
   params: Promise<{ username: string }>;
+  searchParams: Promise<{ post?: string }>;
 }) {
   const resolvedParams = await params;
+  const resolvedSearch = await searchParams;
   const username = decodeURIComponent(resolvedParams.username);
+  const parsedPostId = resolvedSearch?.post ? Number(resolvedSearch.post) : NaN;
+  const initialPostId = Number.isFinite(parsedPostId) ? parsedPostId : null;
 
   let blog = null;
   let posts: any[] = [];
@@ -69,6 +74,7 @@ export default async function UserBlog({
       blog={blog}
       posts={posts}
       isFallback={isFallback}
+      initialPostId={initialPostId}
     />
   );
 }
