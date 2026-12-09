@@ -15,6 +15,8 @@ from app.services.ai_news_bot import (
     publish_auto_news,
     ensure_fresh_news_every_3_days,
     get_ai_news_schedule_status,
+    cleanup_stale_or_untranslated_ai_articles,
+    refresh_all_ai_news,
 )
 
 _last_auto_check_ts = 0.0
@@ -67,8 +69,21 @@ def trigger_ai_news_publisher(
     """
     🤖 AI Автомат Сэтгүүлч: 24/7 дэлхийн болон технологийн шинэ мэдээ татаж нийтлэх
     """
+    cleaned = cleanup_stale_or_untranslated_ai_articles(db)
     result = publish_auto_news(db, items_per_topic=count_per_topic)
+    result["cleaned_stale"] = cleaned
     return result
+
+
+@router.post("/ai-refresh-all")
+def trigger_ai_news_refresh_all(
+    count_per_topic: int = 3,
+    db: Session = Depends(get_db)
+):
+    """
+    🤖 AI Мэдээ Бүрэн Шинэчлэх: Хуучин англи/демо мэдээг цэвэрлэж 4 чиглэлээр шинэ монгол мэдээ татах
+    """
+    return refresh_all_ai_news(db, items_per_topic=count_per_topic)
 
 @router.post("/", response_model=ArticleResponse)
 def create_article(

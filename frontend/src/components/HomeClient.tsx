@@ -7,6 +7,7 @@ import Hero3D from "@/components/Hero3D";
 import WeatherWidget from "@/components/WeatherWidget";
 import AdSlotCard from "@/components/AdSlotCard";
 import TrendingWidgetClient from "@/components/TrendingWidgetClient";
+import { getApiUrl } from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
 import { localizeCategory } from "@/lib/i18n";
 import {
@@ -23,6 +24,7 @@ import {
 interface HomeClientProps {
   q: string;
   articles: any[];
+  isFallback?: boolean;
   allBlogs: any[];
   primaryAd: any | null;
   searchTopAd: any | null;
@@ -34,6 +36,7 @@ interface HomeClientProps {
 export default function HomeClient({
   q,
   articles: initialArticles,
+  isFallback = false,
   allBlogs,
   primaryAd,
   searchTopAd,
@@ -44,31 +47,78 @@ export default function HomeClient({
   const { lang, t } = useLanguage();
   const h = t.home;
 
+  const [articles, setArticles] = useState<any[]>(initialArticles);
   const [translatedTitles, setTranslatedTitles] = useState<Record<number, string>>({});
+  const [translatedExcerpts, setTranslatedExcerpts] = useState<Record<number, string>>({});
 
   useEffect(() => {
-    if (lang === "mn" || !initialArticles || initialArticles.length === 0) {
+    setArticles(initialArticles);
+  }, [initialArticles]);
+
+  useEffect(() => {
+    if (!isFallback && q) return;
+    let cancelled = false;
+    const endpoint = q
+      ? `/api/v1/articles/search?q=${encodeURIComponent(q)}`
+      : `/api/v1/articles?limit=6`;
+
+    fetch(getApiUrl(endpoint))
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !Array.isArray(data) || data.length === 0) return;
+        setArticles(q ? data : data.slice(0, 6));
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isFallback, q]);
+
+  useEffect(() => {
+    if (lang === "mn" || !articles || articles.length === 0) {
       return;
     }
     let cancelled = false;
     const sep = "\n###\n";
-    const joined = initialArticles.map((a: any) => a.title || "").join(sep);
+    const joinedTitles = articles.map((a: any) => a.title || "").join(sep);
+    const joinedExcerpts = articles
+      .map((a: any) => String(a.content || "").replace(/\s+/g, " ").slice(0, 180))
+      .join(sep);
 
-    fetch("/api/translate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: joined, targetLang: lang }),
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (cancelled || !data?.translated) return;
-        const parts = String(data.translated).split(/###/);
-        if (parts.length === initialArticles.length) {
-          const map: Record<number, string> = {};
-          initialArticles.forEach((a: any, idx: number) => {
-            map[a.id] = parts[idx].trim() || a.title;
-          });
-          setTranslatedTitles(map);
+    Promise.all([
+      fetch("/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: joinedTitles, targetLang: lang }),
+      }).then((res) => (res.ok ? res.json() : null)),
+      fetch("/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: joinedExcerpts, targetLang: lang }),
+      }).then((res) => (res.ok ? res.json() : null)),
+    ])
+      .then(([titleData, excerptData]) => {
+        if (cancelled) return;
+        if (titleData?.translated) {
+          const parts = String(titleData.translated).split(/###/);
+          if (parts.length === articles.length) {
+            const map: Record<number, string> = {};
+            articles.forEach((a: any, idx: number) => {
+              map[a.id] = parts[idx].trim() || a.title;
+            });
+            setTranslatedTitles(map);
+          }
+        }
+        if (excerptData?.translated) {
+          const parts = String(excerptData.translated).split(/###/);
+          if (parts.length === articles.length) {
+            const map: Record<number, string> = {};
+            articles.forEach((a: any, idx: number) => {
+              map[a.id] = parts[idx].trim() || a.content;
+            });
+            setTranslatedExcerpts(map);
+          }
         }
       })
       .catch(() => {});
@@ -76,7 +126,7 @@ export default function HomeClient({
     return () => {
       cancelled = true;
     };
-  }, [lang, initialArticles]);
+  }, [lang, articles]);
 
   return (
     <div className="min-h-screen bg-[#070b09] text-zinc-100 font-sans selection:bg-[#03C75A] selection:text-black">
@@ -145,7 +195,7 @@ export default function HomeClient({
               </Link>
             </div>
 
-            {initialArticles.length === 0 ? (
+            {articles.length === 0 ? (
               <div className="bg-zinc-900/50 backdrop-blur-xl p-12 text-center rounded-3xl border border-zinc-800">
                 <p className="text-zinc-500 text-sm">{h.noNews}</p>
                 {q && (
@@ -156,11 +206,15 @@ export default function HomeClient({
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {initialArticles.map((article: any) => {
+                {articles.map((article: any) => {
                   const titleText =
                     lang !== "mn" && translatedTitles[article.id]
                       ? translatedTitles[article.id]
                       : article.title;
+                  const excerptText =
+                    lang !== "mn" && translatedExcerpts[article.id]
+                      ? translatedExcerpts[article.id]
+                      : article.content;
                   return (
                     <Link key={article.id} href={`/article/${article.id}`} className="group block h-full">
                       <article className="bg-zinc-900/60 backdrop-blur-xl h-full rounded-3xl border border-zinc-800/80 hover:border-[#03C75A]/50 transition-all duration-300 flex flex-col justify-between hover:-translate-y-1 shadow-[0_8px_30px_rgb(0,0,0,0.3)] hover:shadow-[0_15px_40px_rgba(3,199,90,0.1)] overflow-hidden">
@@ -188,7 +242,7 @@ export default function HomeClient({
                               {titleText}
                             </h3>
                             <p className="text-zinc-400 text-xs line-clamp-2 leading-relaxed mb-4 font-normal">
-                              {article.content}
+                              {excerptText}
                             </p>
                           </div>
                         </div>
@@ -213,7 +267,7 @@ export default function HomeClient({
               </div>
             )}
 
-            {!q && initialArticles.length > 0 && (
+            {!q && articles.length > 0 && (
               <div className="mt-6 text-center">
                 <Link
                   href="/news"

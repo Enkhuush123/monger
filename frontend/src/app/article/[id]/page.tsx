@@ -14,13 +14,19 @@ export default async function ArticleDetail({
 
   let article: any = null;
   let allArticles: any[] = [];
+  let isFallback = false;
 
   try {
     const res = await fetch(getApiUrl(`/api/v1/articles/${id}`), {
       cache: "no-store",
     });
-    if (res.ok) article = await res.json();
+    if (res.ok) {
+      article = await res.json();
+    } else {
+      isFallback = true;
+    }
   } catch (e) {
+    isFallback = true;
     console.warn("Article fallback mode:", e);
   }
 
@@ -32,6 +38,7 @@ export default async function ArticleDetail({
   } catch {}
 
   if (!article) {
+    isFallback = true;
     article =
       DEFAULT_ARTICLES.find((a) => a.id === Number(id)) || DEFAULT_ARTICLES[0];
   }
@@ -44,6 +51,11 @@ export default async function ArticleDetail({
     .slice(0, 3);
 
   return (
-    <ArticleDetailClient article={article} relatedArticles={relatedArticles} />
+    <ArticleDetailClient
+      article={article}
+      relatedArticles={relatedArticles}
+      articleId={id}
+      isFallback={isFallback}
+    />
   );
 }

@@ -1,19 +1,27 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {
-  async rewrites() {
-    const rawBackend = (process.env.BACKEND_URL || "http://127.0.0.1:8000").trim();
-    // Normalize: strip trailing slashes and /api/v1 suffix to avoid double pathing
-    const backendUrl = rawBackend.replace(/\/+$/, "").replace(/\/api\/v1$/, "");
+const rawBackend = (
+  process.env.BACKEND_URL ||
+  process.env.NEXT_PUBLIC_API_URL ||
+  "http://127.0.0.1:8000"
+).trim();
+const resolvedBackendUrl =
+  rawBackend.replace(/\/+$/, "").replace(/\/api\/v1$/, "") ||
+  "http://127.0.0.1:8000";
 
+const nextConfig: NextConfig = {
+  env: {
+    RESOLVED_BACKEND_URL: resolvedBackendUrl,
+  },
+  async rewrites() {
     return [
       {
         source: "/api/v1/:path*",
-        destination: `${backendUrl}/api/v1/:path*`,
+        destination: `${resolvedBackendUrl}/api/v1/:path*`,
       },
       {
         source: "/uploads/:path*",
-        destination: `${backendUrl}/uploads/:path*`,
+        destination: `${resolvedBackendUrl}/uploads/:path*`,
       },
     ];
   },

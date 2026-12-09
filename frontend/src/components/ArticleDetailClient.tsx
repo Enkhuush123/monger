@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Header from "@/components/Header";
+import { getApiUrl } from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
 import { localizeCategory } from "@/lib/i18n";
 import { Clock, Eye, User, ArrowLeft, Sparkles, ArrowUpRight, Languages } from "lucide-react";
@@ -10,24 +11,66 @@ import { Clock, Eye, User, ArrowLeft, Sparkles, ArrowUpRight, Languages } from "
 interface ArticleDetailClientProps {
   article: any;
   relatedArticles: any[];
+  articleId?: string;
+  isFallback?: boolean;
 }
 
 export default function ArticleDetailClient({
   article,
   relatedArticles,
+  articleId,
+  isFallback = false,
 }: ArticleDetailClientProps) {
   const { lang, t } = useLanguage();
   const nT = t.news;
 
+  const [currentArticle, setCurrentArticle] = useState<any>(article);
+  const [currentRelated, setCurrentRelated] = useState<any[]>(relatedArticles);
   const [displayTitle, setDisplayTitle] = useState(article.title);
   const [displayContent, setDisplayContent] = useState(article.content);
   const [translating, setTranslating] = useState(false);
   const [isTranslated, setIsTranslated] = useState(false);
 
   useEffect(() => {
+    setCurrentArticle(article);
+    setCurrentRelated(relatedArticles);
+  }, [article, relatedArticles]);
+
+  useEffect(() => {
+    if (!isFallback || !articleId) return;
+    let cancelled = false;
+
+    Promise.all([
+      fetch(getApiUrl(`/api/v1/articles/${articleId}`)).then((r) => (r.ok ? r.json() : null)),
+      fetch(getApiUrl("/api/v1/articles?limit=6")).then((r) => (r.ok ? r.json() : null)),
+    ])
+      .then(([artData, listData]) => {
+        if (cancelled) return;
+        if (artData && artData.id) {
+          setCurrentArticle(artData);
+          if (lang === "mn") {
+            setDisplayTitle(artData.title);
+            setDisplayContent(artData.content);
+          }
+        }
+        if (Array.isArray(listData) && listData.length > 0) {
+          const activeId = artData?.id || Number(articleId);
+          setCurrentRelated(
+            listData.filter((a: any) => Number(a.id) !== Number(activeId)).slice(0, 3)
+          );
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isFallback, articleId, lang]);
+
+  useEffect(() => {
     if (lang === "mn") {
-      setDisplayTitle(article.title);
-      setDisplayContent(article.content);
+      setDisplayTitle(currentArticle.title);
+      setDisplayContent(currentArticle.content);
       setIsTranslated(false);
       setTranslating(false);
       return;
@@ -40,25 +83,25 @@ export default function ArticleDetailClient({
       fetch("/api/translate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: article.title || "", targetLang: lang }),
+        body: JSON.stringify({ text: currentArticle.title || "", targetLang: lang }),
       }).then((r) => (r.ok ? r.json() : null)),
       fetch("/api/translate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: article.content || "", targetLang: lang }),
+        body: JSON.stringify({ text: currentArticle.content || "", targetLang: lang }),
       }).then((r) => (r.ok ? r.json() : null)),
     ])
       .then(([tRes, cRes]) => {
         if (cancelled) return;
-        setDisplayTitle(tRes?.translated || article.title);
-        setDisplayContent(cRes?.translated || article.content);
+        setDisplayTitle(tRes?.translated || currentArticle.title);
+        setDisplayContent(cRes?.translated || currentArticle.content);
         setIsTranslated(Boolean(tRes?.translated || cRes?.translated));
         setTranslating(false);
       })
       .catch(() => {
         if (!cancelled) {
-          setDisplayTitle(article.title);
-          setDisplayContent(article.content);
+          setDisplayTitle(currentArticle.title);
+          setDisplayContent(currentArticle.content);
           setTranslating(false);
         }
       });
@@ -66,7 +109,7 @@ export default function ArticleDetailClient({
     return () => {
       cancelled = true;
     };
-  }, [lang, article.title, article.content]);
+  }, [lang, currentArticle.title, currentArticle.content]);
 
   return (
     <div className="min-h-screen bg-[#070b09] text-zinc-100 font-sans selection:bg-[#03C75A] selection:text-black">
@@ -86,10 +129,10 @@ export default function ArticleDetailClient({
         </div>
 
         <article className="bg-zinc-900/75 backdrop-blur-xl rounded-3xl border border-zinc-800/80 shadow-2xl relative overflow-hidden mb-12">
-          {article.image_url && (
+          {currentArticle.image_url && (
             <div className="relative h-64 sm:h-96 w-full bg-zinc-950 overflow-hidden">
               <img
-                src={article.image_url}
+                src={currentArticle.image_url}
                 alt={displayTitle}
                 className="w-full h-full object-cover"
               />
@@ -103,10 +146,10 @@ export default function ArticleDetailClient({
             <header className="mb-8 border-b border-zinc-800/80 pb-6 relative z-10">
               <div className="flex flex-wrap items-center gap-2 mb-3">
                 <span className="text-[11px] font-black text-[#03C75A] uppercase tracking-wider bg-[#03C75A]/10 border border-[#03C75A]/20 px-3 py-1 rounded-full">
-                  {localizeCategory(article.category?.name, lang)}
+                  {localizeCategory(currentArticle.category?.name, lang)}
                 </span>
                 <span className="text-xs text-zinc-400 font-medium flex items-center gap-1">
-                  <Sparkles size={12} className="text-[#03C75A]" /> ~{article.read_minutes || 3}{" "}
+                  <Sparkles size={12} className="text-[#03C75A]" /> ~{currentArticle.read_minutes || 3}{" "}
                   {nT.readTimeSuffix}
                 </span>
                 {translating && (
@@ -128,15 +171,15 @@ export default function ArticleDetailClient({
               <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-400 pt-2">
                 <span className="flex items-center gap-1.5 text-zinc-300 font-medium">
                   <User size={14} className="text-[#03C75A]" />{" "}
-                  {article.author?.username || "Monger AI"}
+                  {currentArticle.author?.username || "Monger AI"}
                 </span>
                 <span>•</span>
                 <span className="flex items-center gap-1.5">
-                  <Clock size={14} /> {new Date(article.created_at || Date.now()).toLocaleDateString()}
+                  <Clock size={14} /> {new Date(currentArticle.created_at || Date.now()).toLocaleDateString()}
                 </span>
                 <span>•</span>
                 <span className="flex items-center gap-1.5">
-                  <Eye size={14} /> {article.views || 1200} {nT.viewsSuffix}
+                  <Eye size={14} /> {currentArticle.views || 1200} {nT.viewsSuffix}
                 </span>
               </div>
             </header>
@@ -148,11 +191,11 @@ export default function ArticleDetailClient({
         </article>
 
         {/* Related News */}
-        {relatedArticles.length > 0 && (
+        {currentRelated.length > 0 && (
           <div>
             <h3 className="text-xl font-black text-white mb-5">{nT.relatedTitle}</h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {relatedArticles.map((rel: any) => (
+              {currentRelated.map((rel: any) => (
                 <Link key={rel.id} href={`/article/${rel.id}`} className="group block">
                   <div className="bg-zinc-900/70 border border-zinc-800 hover:border-[#03C75A]/50 rounded-2xl overflow-hidden transition h-full flex flex-col justify-between">
                     <div>

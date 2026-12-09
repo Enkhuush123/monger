@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 export default async function NewsPage() {
   let articles: any[] = [];
   let sidebarAd: any = null;
+  let isFallback = false;
 
   try {
     const res = await fetch(getApiUrl("/api/v1/articles?limit=30"), {
@@ -23,6 +24,7 @@ export default async function NewsPage() {
   }
 
   if (!articles || articles.length === 0) {
+    isFallback = true;
     articles = DEFAULT_ARTICLES;
   }
 
@@ -46,6 +48,7 @@ export default async function NewsPage() {
     <NewsCatalogClient
       initialArticles={articles}
       initialSidebarAd={sidebarAd}
+      isFallback={isFallback}
     />
   );
 }

@@ -20,6 +20,7 @@ export default async function Home(props: { searchParams: Promise<{ q?: string }
     : `/api/v1/articles?limit=6`;
 
   let articles: any[] = [];
+  let articlesFallback = false;
   try {
     const res = await fetch(getApiUrl(newsPath), { cache: "no-store" });
     if (res.ok) articles = await res.json();
@@ -27,6 +28,7 @@ export default async function Home(props: { searchParams: Promise<{ q?: string }
     console.warn("Articles fallback mode:", e);
   }
   if (!articles || articles.length === 0) {
+    articlesFallback = true;
     articles = q
       ? DEFAULT_ARTICLES.filter(
           (a) =>
@@ -104,6 +106,7 @@ export default async function Home(props: { searchParams: Promise<{ q?: string }
     <HomeClient
       q={q}
       articles={articles}
+      isFallback={articlesFallback}
       allBlogs={allBlogs}
       primaryAd={homeAds.length > 0 ? homeAds[0] : null}
       searchTopAd={searchTopAds.length > 0 ? searchTopAds[0] : null}

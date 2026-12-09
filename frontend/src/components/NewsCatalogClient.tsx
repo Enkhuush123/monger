@@ -18,6 +18,7 @@ import {
   Megaphone,
   Sparkles,
   User,
+  RefreshCw,
 } from "lucide-react";
 
 const NEWS_CATEGORIES = [
@@ -34,43 +35,106 @@ interface NewsCatalogClientProps {
   initialArticles: any[];
   initialSidebarAd: any | null;
   initialQuery?: string;
+  isFallback?: boolean;
 }
 
 export default function NewsCatalogClient({
   initialArticles,
   initialSidebarAd,
   initialQuery = "",
+  isFallback = false,
 }: NewsCatalogClientProps) {
   const { lang, t } = useLanguage();
   const nT = t.news;
 
   const [articles, setArticles] = useState<any[]>(initialArticles);
   const [loading, setLoading] = useState(false);
+  const [refreshingAi, setRefreshingAi] = useState(false);
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [selectedCategory, setSelectedCategory] = useState("Бүгд");
   const [searchAd, setSearchAd] = useState<any>(null);
   const [translatedTitles, setTranslatedTitles] = useState<Record<number, string>>({});
+  const [translatedExcerpts, setTranslatedExcerpts] = useState<Record<number, string>>({});
+
+  useEffect(() => {
+    if (!isFallback) return;
+    let cancelled = false;
+    fetch(getApiUrl("/api/v1/articles?limit=30"))
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && Array.isArray(data) && data.length > 0) {
+          setArticles(data);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isFallback]);
+
+  const handleRefreshAiNews = async () => {
+    if (refreshingAi) return;
+    setRefreshingAi(true);
+    try {
+      await fetch(getApiUrl("/api/v1/articles/ai-auto-publish?count_per_topic=3"), {
+        method: "POST",
+      });
+      const res = await fetch(getApiUrl("/api/v1/articles?limit=30"));
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          setArticles(data);
+        }
+      }
+    } catch {
+    } finally {
+      setRefreshingAi(false);
+    }
+  };
 
   useEffect(() => {
     if (lang === "mn" || !articles || articles.length === 0) return;
     let cancelled = false;
-    const joined = articles.map((a) => a.title || "").join("\n###\n");
+    const sep = "\n###\n";
+    const joinedTitles = articles.map((a) => a.title || "").join(sep);
+    const joinedExcerpts = articles
+      .map((a) => String(a.content || "").replace(/\s+/g, " ").slice(0, 180))
+      .join(sep);
 
-    fetch("/api/translate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: joined, targetLang: lang }),
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (cancelled || !data?.translated) return;
-        const parts = String(data.translated).split(/###/);
-        if (parts.length === articles.length) {
-          const map: Record<number, string> = {};
-          articles.forEach((a, idx) => {
-            map[a.id] = parts[idx].trim() || a.title;
-          });
-          setTranslatedTitles(map);
+    Promise.all([
+      fetch("/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: joinedTitles, targetLang: lang }),
+      }).then((res) => (res.ok ? res.json() : null)),
+      fetch("/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: joinedExcerpts, targetLang: lang }),
+      }).then((res) => (res.ok ? res.json() : null)),
+    ])
+      .then(([titleData, excerptData]) => {
+        if (cancelled) return;
+        if (titleData?.translated) {
+          const parts = String(titleData.translated).split(/###/);
+          if (parts.length === articles.length) {
+            const map: Record<number, string> = {};
+            articles.forEach((a, idx) => {
+              map[a.id] = parts[idx].trim() || a.title;
+            });
+            setTranslatedTitles(map);
+          }
+        }
+        if (excerptData?.translated) {
+          const parts = String(excerptData.translated).split(/###/);
+          if (parts.length === articles.length) {
+            const map: Record<number, string> = {};
+            articles.forEach((a, idx) => {
+              map[a.id] = parts[idx].trim() || a.content;
+            });
+            setTranslatedExcerpts(map);
+          }
         }
       })
       .catch(() => {});
@@ -160,12 +224,23 @@ export default function NewsCatalogClient({
               <p className="text-xs sm:text-sm text-zinc-400 mt-1">{nT.sub}</p>
             </div>
 
-            <Link
-              href="/write"
-              className="inline-flex items-center gap-2 bg-[#03C75A] hover:bg-[#02b350] text-black font-black text-xs px-5 py-3 rounded-full transition shadow-lg shadow-[#03C75A]/25 self-start"
-            >
-              <Edit3 size={14} /> {nT.postBtn}
-            </Link>
+            <div className="flex flex-wrap items-center gap-2.5 self-start">
+              <button
+                type="button"
+                onClick={handleRefreshAiNews}
+                disabled={refreshingAi}
+                className="inline-flex items-center gap-2 bg-zinc-950/90 hover:bg-zinc-800 border border-[#03C75A]/40 text-[#03C75A] font-extrabold text-xs px-4 py-3 rounded-full transition disabled:opacity-60"
+              >
+                <RefreshCw size={14} className={refreshingAi ? "animate-spin" : ""} />
+                🤖 {refreshingAi ? nT.refreshingBtn : nT.refreshBtn}
+              </button>
+              <Link
+                href="/write"
+                className="inline-flex items-center gap-2 bg-[#03C75A] hover:bg-[#02b350] text-black font-black text-xs px-5 py-3 rounded-full transition shadow-lg shadow-[#03C75A]/25"
+              >
+                <Edit3 size={14} /> {nT.postBtn}
+              </Link>
+            </div>
           </div>
 
           <form onSubmit={handleSearch} className="relative max-w-xl z-10">
@@ -247,7 +322,9 @@ export default function NewsCatalogClient({
                               : leadArticle.title}
                           </h2>
                           <p className="text-zinc-300 text-xs sm:text-sm line-clamp-2 mb-4 max-w-3xl">
-                            {leadArticle.content}
+                            {lang !== "mn" && translatedExcerpts[leadArticle.id]
+                              ? translatedExcerpts[leadArticle.id]
+                              : leadArticle.content}
                           </p>
                           <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-400">
                             <span className="flex items-center gap-1.5 text-zinc-200 font-bold">
@@ -306,7 +383,9 @@ export default function NewsCatalogClient({
                                   {titleText}
                                 </h3>
                                 <p className="text-zinc-400 text-xs line-clamp-2 leading-relaxed">
-                                  {article.content}
+                                  {lang !== "mn" && translatedExcerpts[article.id]
+                                    ? translatedExcerpts[article.id]
+                                    : article.content}
                                 </p>
                               </div>
                             </div>

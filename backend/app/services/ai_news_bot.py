@@ -1,3 +1,4 @@
+import html
 import json
 import random
 import re
@@ -62,46 +63,143 @@ FEEDS = {
             "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=900&q=80",
             "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=900&q=80",
             "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=900&q=80",
+            "https://images.unsplash.com/photo-1521295121783-8a321d551ad2?w=900&q=80",
+            "https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=900&q=80",
         ],
     },
 }
 
 
+def _has_cyrillic(text: str) -> bool:
+    return bool(re.search(r"[А-Яа-яӨөҮүЁё]", text or ""))
+
+
+def _normalize_title(text: str) -> str:
+    return re.sub(r"\W+", "", (text or "").lower())
+
+
 def clean_html(raw_html: str) -> str:
     """HTML тагуудыг цэвэрлэх"""
     clean_text = re.sub(r"<.*?>", " ", raw_html or "")
-    clean_text = re.sub(r"&nbsp;", " ", clean_text)
-    clean_text = re.sub(r"&amp;", "&", clean_text)
-    clean_text = re.sub(r"&quot;", '"', clean_text)
+    clean_text = html.unescape(clean_text)
     clean_text = re.sub(r"\s+", " ", clean_text)
     return clean_text.strip()
 
 
+def _chunk_text(text: str, max_len: int = 420) -> List[str]:
+    cleaned = (text or "").strip()
+    if not cleaned:
+        return []
+    if len(cleaned) <= max_len:
+        return [cleaned]
+
+    chunks: List[str] = []
+    remaining = cleaned
+    while len(remaining) > max_len:
+        split_at = -1
+        for sep in (". ", "! ", "? ", "; ", ", ", " "):
+            pos = remaining.rfind(sep, 0, max_len)
+            if pos > max_len // 3:
+                split_at = pos + len(sep)
+                break
+        if split_at == -1:
+            split_at = max_len
+        part = remaining[:split_at].strip()
+        if part:
+            chunks.append(part)
+        remaining = remaining[split_at:].strip()
+    if remaining:
+        chunks.append(remaining)
+    return chunks
+
+
+def _translate_chunk_google_gtx(chunk: str) -> Optional[str]:
+    url = (
+        "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=mn&dt=t&q="
+        + urllib.parse.quote(chunk)
+    )
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"},
+    )
+    with urllib.request.urlopen(req, timeout=8) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+        out = "".join(seg[0] for seg in (data[0] or []) if seg and seg[0]).strip()
+        if out and _has_cyrillic(out):
+            return out
+    return None
+
+
+def _translate_chunk_mymemory(chunk: str) -> Optional[str]:
+    url = (
+        "https://api.mymemory.translated.net/get?q="
+        + urllib.parse.quote(chunk)
+        + "&langpair=en|mn&de=ai_news@monger.mn"
+    )
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"},
+    )
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+        if data.get("responseStatus") != 200:
+            return None
+        out = ((data.get("responseData") or {}).get("translatedText") or "").strip()
+        out = html.unescape(out)
+        if out and "MYMEMORY WARNING" not in out.upper() and _has_cyrillic(out):
+            return out
+    return None
+
+
+def _translate_chunk_google_mobile(chunk: str) -> Optional[str]:
+    url = (
+        "https://translate.google.com/m?sl=en&tl=mn&q="
+        + urllib.parse.quote(chunk)
+    )
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36"},
+    )
+    with urllib.request.urlopen(req, timeout=8) as resp:
+        raw_html = resp.read().decode("utf-8", errors="ignore")
+        match = re.search(r'<div[^>]+class=["\']result-container["\'][^>]*>(.*?)</div>', raw_html, re.DOTALL | re.IGNORECASE)
+        if match:
+            out = clean_html(match.group(1))
+            if out and _has_cyrillic(out):
+                return out
+    return None
+
+
 def translate_to_mongolian(text: str) -> str:
-    """Англи мэдээний гарчиг болон товч агуулгыг байгалийн монгол хэл рүү орчуулах"""
+    """Англи мэдээний гарчиг болон товч агуулгыг олон сувгийн орчуулгаар байгалийн монгол хэл рүү орчуулах"""
     cleaned = clean_html(text)
     if not cleaned:
         return ""
+    if _has_cyrillic(cleaned):
+        return cleaned
 
-    snippet = cleaned[:1000]
-    url = (
-        "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=mn&dt=t&q="
-        + urllib.parse.quote(snippet)
-    )
-    try:
-        req = urllib.request.Request(
-            url,
-            headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"},
-        )
-        with urllib.request.urlopen(req, timeout=6) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-            translated = "".join(seg[0] for seg in data[0] if seg and seg[0])
-            if translated.strip():
-                return translated.strip()
-    except Exception as e:
-        print("Translate fallback notice:", e)
+    chunks = _chunk_text(cleaned[:1200], max_len=420)
+    translated_parts: List[str] = []
 
-    return cleaned
+    for chunk in chunks:
+        translated_chunk: Optional[str] = None
+        for provider in (
+            _translate_chunk_google_gtx,
+            _translate_chunk_mymemory,
+            _translate_chunk_google_mobile,
+        ):
+            try:
+                translated_chunk = provider(chunk)
+                if translated_chunk:
+                    break
+            except Exception as e:
+                print("Translate provider notice:", e)
+        if not translated_chunk or not _has_cyrillic(translated_chunk):
+            return ""
+        translated_parts.append(translated_chunk)
+
+    joined = " ".join(translated_parts).strip()
+    return joined if _has_cyrillic(joined) else ""
 
 
 def _fetch_og_image(article_url: str) -> Optional[str]:
@@ -158,6 +256,28 @@ def _extract_rss_image(item: ET.Element, description: str, fallback_imgs: List[s
     return fallback_imgs[idx % len(fallback_imgs)]
 
 
+def _extract_google_snippet(raw_description: str, headline: str) -> str:
+    """Google News RSS description доторх давхардаагүй эхний товч өгүүлбэрийг ялгах"""
+    if not raw_description:
+        return ""
+    headline_norm = _normalize_title(headline)
+    links = re.findall(r"<a[^>]*>(.*?)</a>", raw_description, re.DOTALL | re.IGNORECASE)
+    for link_html in links:
+        candidate = clean_html(link_html)
+        candidate = re.sub(r"\s*-\s*[^-]+$", "", candidate).strip() or candidate
+        if not candidate:
+            continue
+        if _normalize_title(candidate) == headline_norm:
+            continue
+        if len(candidate) >= 20:
+            return candidate
+    plain = clean_html(raw_description)
+    plain = re.sub(r"\s*-\s*[^-]+$", "", plain).strip()
+    if plain and _normalize_title(plain) != headline_norm and len(plain) <= 400:
+        return plain
+    return ""
+
+
 def generate_mongolian_summary(
     title_mn: str,
     snippet_mn: str,
@@ -166,12 +286,17 @@ def generate_mongolian_summary(
     article_link: str = "",
 ) -> str:
     """Мэдээний агуулгыг цэгцтэй, ойлгомжтой монгол хэлээр бүрдүүлэх"""
+    lead_paragraph = (
+        snippet_mn
+        if snippet_mn and _normalize_title(snippet_mn) != _normalize_title(title_mn)
+        else f"{source_name} эх сурвалжийн мэдээлснээр {topic.lower()} салбарт гарсан \"{title_mn}\" үйл явдал олон улс болон дотоодын уншигчдын анхаарлыг татаж байна."
+    )
     parts = [
         f"Эх сурвалж: {source_name} ({topic} мэдээ)",
         "",
-        snippet_mn if snippet_mn and snippet_mn.lower() != title_mn.lower() else title_mn,
+        lead_paragraph,
         "",
-        f"Сүүлийн үеийн {topic.lower()} чиглэлийн энэхүү үйл явдал нь уншигчдын анхаарлыг татаж байгаа бөгөөд Monger AI систем шинэ мэдээллийг 3 хоног тутам зурагтайгаар шинэчлэн хүргэж байна.",
+        f"Сүүлийн үеийн {topic.lower()} чиглэлийн энэхүү үйл явдлыг Monger AI систем шинэ мэдээллийн урсгалаас 3 хоног тутам зурагтайгаар шинэчлэн хүргэж байна.",
     ]
     if article_link and "news.google.com" not in article_link:
         parts.append("")
@@ -200,9 +325,12 @@ def fetch_feed_items(topic: str, max_items: int = 3) -> List[Dict]:
             if not channel:
                 return []
 
-            raw_items = channel.findall("item")[:max_items]
+            raw_items = channel.findall("item")[: max_items * 2]
 
             for idx, item in enumerate(raw_items):
+                if len(items) >= max_items:
+                    break
+
                 raw_title = (item.find("title").text or "").strip() if item.find("title") is not None else ""
                 link = (item.find("link").text or "").strip() if item.find("link") is not None else ""
                 description = (item.find("description").text or "").strip() if item.find("description") is not None else ""
@@ -222,9 +350,12 @@ def fetch_feed_items(topic: str, max_items: int = 3) -> List[Dict]:
                     og_img = _fetch_og_image(link)
                     image_url = og_img or _extract_rss_image(item, description, fallback_imgs, idx)
                 else:
-                    cleaned_headline = re.sub(r"\s*-\s*[^-]+$", "", raw_title).strip() or raw_title
+                    cleaned_headline = re.sub(r"\s*-\s*[^-]+$", "", clean_html(raw_title)).strip() or clean_html(raw_title)
                     title_mn = translate_to_mongolian(cleaned_headline)
-                    snippet_mn = translate_to_mongolian(description)
+                    if not title_mn or not _has_cyrillic(title_mn):
+                        continue
+                    raw_snippet = _extract_google_snippet(description, cleaned_headline)
+                    snippet_mn = translate_to_mongolian(raw_snippet) if raw_snippet else ""
                     image_url = _extract_rss_image(item, description, fallback_imgs, idx)
 
                 if not title_mn:
@@ -285,18 +416,20 @@ def publish_auto_news(
         topics = ["mongolia", "tech", "economy", "world"]
 
     ai_author = get_or_create_ai_author(db)
+    existing_norm_titles = {_normalize_title(a.title) for a in db.query(Article).all() if a.title}
     published_count = 0
     published_articles = []
 
     for topic in topics:
-        items = fetch_feed_items(topic, max_items=items_per_topic)
+        topic_limit = max(items_per_topic, 4) if topic == "mongolia" else items_per_topic
+        items = fetch_feed_items(topic, max_items=topic_limit)
         cat_info = FEEDS.get(topic, FEEDS["tech"])
         category = get_or_create_category(db, cat_info["category_name"], cat_info["category_slug"])
 
         for item in items:
             title = item["title_mn"]
-            existing = db.query(Article).filter(Article.title == title).first()
-            if existing:
+            norm_title = _normalize_title(title)
+            if not norm_title or norm_title in existing_norm_titles:
                 continue
 
             content = generate_mongolian_summary(
@@ -316,6 +449,7 @@ def publish_auto_news(
                 author_id=ai_author.id,
             )
             db.add(article)
+            existing_norm_titles.add(norm_title)
             published_count += 1
             published_articles.append({
                 "title": title,
@@ -363,19 +497,91 @@ def backfill_missing_article_images(db: Session) -> int:
     return updated
 
 
+def cleanup_stale_or_untranslated_ai_articles(db: Session) -> int:
+    """Орчуулагдаагүй англи, хуучирсан загвартай эсвэл давхардсан AI мэдээнүүдийг цэвэрлэх"""
+    ai_author = db.query(User).filter(User.username == "monger_ai_news").first()
+    if not ai_author:
+        return 0
+
+    ai_articles = (
+        db.query(Article)
+        .filter(Article.author_id == ai_author.id)
+        .order_by(Article.id.desc())
+        .all()
+    )
+    seen_titles = set()
+    deleted = 0
+
+    for art in ai_articles:
+        norm = _normalize_title(art.title)
+        is_untranslated = not _has_cyrillic(art.title)
+        is_legacy_template = "Дэлхийн тэргүүлэгч мэдээллийн эх сурвалж" in (art.content or "")
+        is_duplicate = not norm or norm in seen_titles
+
+        if is_untranslated or is_legacy_template or is_duplicate:
+            db.delete(art)
+            deleted += 1
+        else:
+            seen_titles.add(norm)
+
+    if deleted > 0:
+        db.commit()
+    return deleted
+
+
+def refresh_all_ai_news(db: Session, items_per_topic: int = 3) -> Dict:
+    """Хуучин AI болон демо мэдээнүүдийг устгаж бүх сэдвээр шинэ монгол + дэлхийн мэдээ татах"""
+    deleted_count = 0
+    ai_author = db.query(User).filter(User.username == "monger_ai_news").first()
+    if ai_author:
+        deleted_count += (
+            db.query(Article)
+            .filter(Article.author_id == ai_author.id)
+            .delete(synchronize_session=False)
+        )
+
+    legacy_demo_titles = [
+        "Монгол залуус хиймэл оюун ухаанд суурилсан шинэ хайлтын систем бүтээлээ",
+        "Монголбанкны бодлогын хүү болон эдийн засгийн төлөв байдал",
+    ]
+    deleted_count += (
+        db.query(Article)
+        .filter(Article.title.in_(legacy_demo_titles))
+        .delete(synchronize_session=False)
+    )
+    db.commit()
+
+    pub_res = publish_auto_news(
+        db,
+        topics=["mongolia", "tech", "economy", "world"],
+        items_per_topic=items_per_topic,
+    )
+    return {
+        "success": True,
+        "removed_old": deleted_count,
+        **pub_res,
+    }
+
+
 def ensure_fresh_news_every_3_days(db: Session, interval_days: int = 3) -> Dict:
     """
-    Хуучин мэдээнүүдийг зурагжуулаад, Монгол мэдээ дутуу эсвэл 3 хоног хэтэрсэн бол шинэ мэдээ татах
+    Хуучин орчуулагдаагүй мэдээг цэвэрлэж, зурагжуулаад, 4 ангилал дутуу эсвэл 3 хоног хэтэрсэн бол шинэ мэдээ татах
     """
+    cleaned = cleanup_stale_or_untranslated_ai_articles(db)
     backfilled = backfill_missing_article_images(db)
     total = db.query(Article).count()
     latest = db.query(Article).order_by(Article.created_at.desc(), Article.id.desc()).first()
     now_utc = datetime.utcnow()
 
-    mn_cat = db.query(Category).filter(Category.slug == "mongolia").first()
-    mn_count = db.query(Article).filter(Article.category_id == mn_cat.id).count() if mn_cat else 0
+    missing_category = False
+    for slug in ("mongolia", "tech", "economy", "world"):
+        cat = db.query(Category).filter(Category.slug == slug).first()
+        cnt = db.query(Article).filter(Article.category_id == cat.id).count() if cat else 0
+        if cnt == 0:
+            missing_category = True
+            break
 
-    needs_refresh = total < 8 or mn_count == 0
+    needs_refresh = cleaned > 0 or total < 8 or missing_category
     if not needs_refresh and latest and latest.created_at:
         latest_utc = _to_utc_naive(latest.created_at)
         if latest_utc and (now_utc - latest_utc) >= timedelta(days=interval_days):
@@ -385,6 +591,7 @@ def ensure_fresh_news_every_3_days(db: Session, interval_days: int = 3) -> Dict:
         pub_res = publish_auto_news(db, items_per_topic=3)
         return {
             "triggered": True,
+            "cleaned_stale": cleaned,
             "backfilled_images": backfilled,
             "publish_result": pub_res,
         }
@@ -392,6 +599,7 @@ def ensure_fresh_news_every_3_days(db: Session, interval_days: int = 3) -> Dict:
     return {
         "triggered": False,
         "reason": "fresh",
+        "cleaned_stale": cleaned,
         "backfilled_images": backfilled,
     }
 
