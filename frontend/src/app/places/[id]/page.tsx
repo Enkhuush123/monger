@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import Header from "@/components/Header";
 import QrStandModal from "@/components/QrStandModal";
+import PlacesMap from "@/components/PlacesMap";
 import { getApiUrl } from "@/lib/api";
 import { DEFAULT_PLACES } from "@/lib/fallbackData";
 import { 
@@ -524,6 +525,17 @@ export default function PlaceDetailPage() {
             </div>
           </div>
         )}
+
+        {/* INTERACTIVE MAP & DIRECTIONS */}
+        <div className="mb-10">
+          <div className="flex items-center justify-between border-b border-zinc-800 pb-3 mb-4">
+            <h3 className="font-extrabold text-xl text-white flex items-center gap-2">
+              <MapPin size={20} className="text-[#03C75A]" />
+              Байршил & Зам Заах (Сансрын / Гудамжны зураг)
+            </h3>
+          </div>
+          <PlacesMap places={[place]} lang={lang} compact={true} />
+        </div>
 
         {/* REVIEWS & RATING SECTION */}
         <div className="space-y-6">

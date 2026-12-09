@@ -428,7 +428,7 @@ def seed_places():
                 "address": "Сүхбаатар дүүрэг, Их сургуулийн гудамж",
                 "phone": "7011-0099",
                 "working_hours": "09:00 - 18:00 (Мягмар гарагт амарна)",
-                "image_url": "https://images.unsplash.com/photo-1599818816949-923c8a980590?w=800&q=80",
+                "image_url": "/places/chinggis-museum.jpg",
                 "rating": 4.9,
                 "review_count": 3,
                 "is_verified": True,
@@ -447,7 +447,7 @@ def seed_places():
                 "address": "Сүхбаатар дүүрэг, Сөүлийн гудамж",
                 "phone": "7711-2233",
                 "working_hours": "08:00 - 22:00",
-                "image_url": "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?w=800&q=80",
+                "image_url": "/places/roc-caffeine.webp",
                 "rating": 4.8,
                 "review_count": 2,
                 "is_verified": True,
@@ -466,7 +466,7 @@ def seed_places():
                 "address": "Чингэлтэй дүүрэг, Бага тойруу",
                 "phone": "11-318744",
                 "working_hours": "10:00 - 23:00",
-                "image_url": "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=800&q=80",
+                "image_url": "/places/modern-nomads.webp",
                 "rating": 4.7,
                 "review_count": 2,
                 "is_verified": True,
@@ -485,7 +485,7 @@ def seed_places():
                 "address": "Сүхбаатар дүүрэг, Энхтайваны өргөн чөлөө",
                 "phone": "7010-0505",
                 "working_hours": "24 цаг",
-                "image_url": "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&q=80",
+                "image_url": "/places/blue-sky.jpg",
                 "rating": 4.8,
                 "review_count": 2,
                 "is_verified": True,
@@ -504,7 +504,7 @@ def seed_places():
                 "address": "Сүхбаатарын талбайн зүүн урд талд",
                 "phone": "8800-4321",
                 "working_hours": "19:00 - 02:00",
-                "image_url": "https://images.unsplash.com/photo-1514933651103-005eec06c04b?w=800&q=80",
+                "image_url": "/places/fat-cat.jpg",
                 "rating": 4.9,
                 "review_count": 1,
                 "is_verified": False,
@@ -523,7 +523,7 @@ def seed_places():
                 "address": "Сүхбаатар дүүрэг, Олимпийн гудамж 19",
                 "phone": "7702-9999",
                 "working_hours": "24 цаг",
-                "image_url": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=800&q=80",
+                "image_url": "/places/shangri-la.jpg",
                 "rating": 4.9,
                 "review_count": 4,
                 "is_verified": True,
@@ -542,7 +542,7 @@ def seed_places():
                 "address": "Сүхбаатар дүүрэг, Амарын гудамж",
                 "phone": "7744-5566",
                 "working_hours": "08:30 - 21:00",
-                "image_url": "https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=800&q=80",
+                "image_url": "/places/ubean-coffee.webp",
                 "rating": 4.8,
                 "review_count": 3,
                 "is_verified": True,
@@ -561,7 +561,7 @@ def seed_places():
                 "address": "Сүхбаатар дүүрэг, Чойжин ламын гудамж",
                 "phone": "11-324942",
                 "working_hours": "10:00 - 17:30",
-                "image_url": "https://images.unsplash.com/photo-1548013146-72479768bada?w=800&q=80",
+                "image_url": "/places/choijin-lama.jpg",
                 "rating": 4.8,
                 "review_count": 3,
                 "is_verified": True,
@@ -580,7 +580,7 @@ def seed_places():
                 "address": "Чойжин ламын сүмийн хойно, 2-р давхар",
                 "phone": "11-330818",
                 "working_hours": "11:00 - 23:00",
-                "image_url": "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=800&q=80",
+                "image_url": "/places/veranda.webp",
                 "rating": 4.7,
                 "review_count": 4,
                 "is_verified": True,
@@ -599,7 +599,7 @@ def seed_places():
                 "address": "Хан-Уул дүүрэг, Зайсан толгой",
                 "phone": "7711-8899",
                 "working_hours": "10:00 - 24:00",
-                "image_url": "https://images.unsplash.com/photo-1519671482749-fd09be7ccebf?w=800&q=80",
+                "image_url": "/places/zaisan-hill.jpg",
                 "rating": 4.8,
                 "review_count": 5,
                 "is_verified": True,
@@ -626,6 +626,8 @@ def seed_places():
                     place_obj.longitude = data["longitude"]
                 if not place_obj.subscription_tier:
                     place_obj.subscription_tier = data["subscription_tier"]
+                if not place_obj.image_url or "images.unsplash.com" in place_obj.image_url:
+                    place_obj.image_url = data["image_url"]
 
             # Seed 4-language digital QR menu items if missing
             if db.query(PlaceMenuItem).filter(PlaceMenuItem.place_id == place_obj.id).count() == 0:
