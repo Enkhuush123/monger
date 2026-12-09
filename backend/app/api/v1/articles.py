@@ -42,7 +42,13 @@ def get_articles(skip: int = 0, limit: int = 20, db: Session = Depends(get_db)):
         _last_auto_check_ts = now_ts
         threading.Thread(target=_background_3day_refresh, daemon=True).start()
 
-    articles = db.query(Article).order_by(Article.created_at.desc()).offset(skip).limit(limit).all()
+    articles = (
+        db.query(Article)
+        .order_by(Article.created_at.desc(), Article.id.desc())
+        .offset(skip)
+        .limit(limit)
+        .all()
+    )
     return articles
 
 

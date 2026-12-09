@@ -15,10 +15,10 @@ export default async function Home(props: { searchParams: Promise<{ q?: string }
   const searchParams = await props.searchParams;
   const q = searchParams?.q || "";
   
-  // 1. Fetch Articles
+  // 1. Fetch Articles (max 6 on homepage unless searching)
   const newsPath = q 
     ? `/api/v1/articles/search?q=${encodeURIComponent(q)}`
-    : `/api/v1/articles/`;
+    : `/api/v1/articles?limit=6`;
     
   let articles = [];
   try {
@@ -30,7 +30,10 @@ export default async function Home(props: { searchParams: Promise<{ q?: string }
   if (!articles || articles.length === 0) {
     articles = q 
       ? DEFAULT_ARTICLES.filter(a => a.title.toLowerCase().includes(q.toLowerCase()) || a.content.toLowerCase().includes(q.toLowerCase()))
-      : DEFAULT_ARTICLES;
+      : DEFAULT_ARTICLES.slice(0, 6);
+  }
+  if (!q && Array.isArray(articles)) {
+    articles = articles.slice(0, 6);
   }
 
   // 2. Fetch Blogs
@@ -205,6 +208,17 @@ export default async function Home(props: { searchParams: Promise<{ q?: string }
                     </article>
                   </Link>
                 ))}
+              </div>
+            )}
+
+            {!q && articles.length > 0 && (
+              <div className="mt-6 text-center">
+                <Link
+                  href="/news"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-[#03C75A]/50 text-xs font-extrabold text-[#03C75A] transition shadow-lg"
+                >
+                  Бүх мэдээг унших (/news) <ChevronRight size={14} />
+                </Link>
               </div>
             )}
           </div>

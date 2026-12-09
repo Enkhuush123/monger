@@ -19,7 +19,7 @@ export default async function ArticleDetail({ params }: { params: Promise<{ id: 
   }
 
   try {
-    const listRes = await fetch(getApiUrl(`/api/v1/articles/?limit=6`), { cache: 'no-store' });
+    const listRes = await fetch(getApiUrl(`/api/v1/articles?limit=6`), { cache: 'no-store' });
     if (listRes.ok) allArticles = await listRes.json();
   } catch {}
 
