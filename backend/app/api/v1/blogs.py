@@ -48,17 +48,6 @@ def update_blog(
     db.refresh(existing_blog)
     return existing_blog
 
-@router.get("/{username}", response_model=BlogResponse)
-def get_blog_by_username(username: str, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.username == username).first()
-    if not user:
-        raise HTTPException(status_code=404, detail="Хэрэглэгч олдсонгүй")
-        
-    blog = db.query(Blog).filter(Blog.user_id == user.id).first()
-    if not blog:
-        raise HTTPException(status_code=404, detail="Блог олдсонгүй")
-    return blog
-
 @router.get("/all/posts")
 def get_all_blog_posts(skip: int = 0, limit: int = 10, db: Session = Depends(get_db)):
     """
@@ -76,7 +65,9 @@ def get_all_blog_posts(skip: int = 0, limit: int = 10, db: Session = Depends(get
             "id": post.id,
             "title": post.title,
             "content": post.content,
-            "views": post.views,
+            "image_url": post.image_url,
+            "views": post.views or 0,
+            "likes": post.likes or 0,
             "created_at": post.created_at,
             "blog_title": blog.title,
             "blog_description": blog.description or "",
@@ -98,12 +89,46 @@ def create_blog_post(
     db_post = BlogPost(
         title=post.title,
         content=post.content,
+        image_url=post.image_url,
+        views=0,
+        likes=0,
         blog_id=blog.id
     )
     db.add(db_post)
     db.commit()
     db.refresh(db_post)
     return db_post
+
+@router.post("/posts/{post_id}/view")
+def track_blog_post_view(post_id: int, db: Session = Depends(get_db)):
+    post = db.query(BlogPost).filter(BlogPost.id == post_id).first()
+    if not post:
+        raise HTTPException(status_code=404, detail="Нийтлэл олдсонгүй")
+    post.views = (post.views or 0) + 1
+    db.commit()
+    db.refresh(post)
+    return {"id": post.id, "views": post.views}
+
+@router.post("/posts/{post_id}/like")
+def track_blog_post_like(post_id: int, db: Session = Depends(get_db)):
+    post = db.query(BlogPost).filter(BlogPost.id == post_id).first()
+    if not post:
+        raise HTTPException(status_code=404, detail="Нийтлэл олдсонгүй")
+    post.likes = (post.likes or 0) + 1
+    db.commit()
+    db.refresh(post)
+    return {"id": post.id, "likes": post.likes}
+
+@router.get("/{username}", response_model=BlogResponse)
+def get_blog_by_username(username: str, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.username == username).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="Хэрэглэгч олдсонгүй")
+        
+    blog = db.query(Blog).filter(Blog.user_id == user.id).first()
+    if not blog:
+        raise HTTPException(status_code=404, detail="Блог олдсонгүй")
+    return blog
 
 @router.get("/{username}/posts", response_model=List[BlogPostResponse])
 def get_blog_posts(username: str, skip: int = 0, limit: int = 10, db: Session = Depends(get_db)):

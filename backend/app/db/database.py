@@ -16,16 +16,24 @@ Base = declarative_base()
 def ensure_schema_columns():
     try:
         inspector = inspect(engine)
-        if not inspector.has_table("places"):
-            return
-        existing_cols = {col["name"] for col in inspector.get_columns("places")}
         alter_statements = []
-        if "latitude" not in existing_cols:
-            alter_statements.append("ALTER TABLE places ADD COLUMN latitude FLOAT DEFAULT 47.9188")
-        if "longitude" not in existing_cols:
-            alter_statements.append("ALTER TABLE places ADD COLUMN longitude FLOAT DEFAULT 106.9176")
-        if "subscription_tier" not in existing_cols:
-            alter_statements.append("ALTER TABLE places ADD COLUMN subscription_tier VARCHAR(50) DEFAULT 'free'")
+
+        if inspector.has_table("places"):
+            existing_place_cols = {col["name"] for col in inspector.get_columns("places")}
+            if "latitude" not in existing_place_cols:
+                alter_statements.append("ALTER TABLE places ADD COLUMN latitude FLOAT DEFAULT 47.9188")
+            if "longitude" not in existing_place_cols:
+                alter_statements.append("ALTER TABLE places ADD COLUMN longitude FLOAT DEFAULT 106.9176")
+            if "subscription_tier" not in existing_place_cols:
+                alter_statements.append("ALTER TABLE places ADD COLUMN subscription_tier VARCHAR(50) DEFAULT 'free'")
+
+        if inspector.has_table("blog_posts"):
+            existing_bp_cols = {col["name"] for col in inspector.get_columns("blog_posts")}
+            if "image_url" not in existing_bp_cols:
+                alter_statements.append("ALTER TABLE blog_posts ADD COLUMN image_url VARCHAR(500)")
+            if "likes" not in existing_bp_cols:
+                alter_statements.append("ALTER TABLE blog_posts ADD COLUMN likes INTEGER DEFAULT 0")
+
         if alter_statements:
             with engine.begin() as conn:
                 for stmt in alter_statements:

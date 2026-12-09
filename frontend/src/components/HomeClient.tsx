@@ -250,7 +250,7 @@ export default function HomeClient({
                         <div className="flex items-center justify-between text-xs text-zinc-500 px-6 py-4 border-t border-zinc-800/60">
                           <div className="flex items-center gap-4">
                             <span className="flex items-center gap-1.5">
-                              <Eye size={13} /> {article.views}
+                              <Eye size={13} /> {article.views ?? 0}
                             </span>
                             <span className="flex items-center gap-1.5">
                               <Clock size={13} /> {new Date(article.created_at).toLocaleDateString()}
@@ -415,22 +415,35 @@ export default function HomeClient({
                     href={`/blog/${post.username || post.blog?.user?.username || "bat_tech"}`}
                     className="group block h-full"
                   >
-                    <article className="bg-zinc-900/60 backdrop-blur-xl h-full p-6 rounded-3xl border border-zinc-800/80 hover:border-[#03C75A]/50 transition-all duration-300 hover:-translate-y-1 shadow-[0_8px_30px_rgb(0,0,0,0.3)] hover:shadow-[0_15px_40px_rgba(3,199,90,0.1)]">
-                      <div className="mb-3 flex items-center justify-between">
-                        <span className="text-xs font-bold text-[#03C75A] bg-[#03C75A]/10 px-2.5 py-1 rounded-md border border-[#03C75A]/20">
-                          @{post.username || post.blog?.user?.username || "bat_tech"} •{" "}
-                          {post.blog_title || post.blog?.title || "Monger Blog"}
-                        </span>
+                    <article className="bg-zinc-900/60 backdrop-blur-xl h-full rounded-3xl border border-zinc-800/80 hover:border-[#03C75A]/50 transition-all duration-300 hover:-translate-y-1 shadow-[0_8px_30px_rgb(0,0,0,0.3)] hover:shadow-[0_15px_40px_rgba(3,199,90,0.1)] overflow-hidden flex flex-col justify-between">
+                      <div>
+                        {post.image_url && (
+                          <div className="h-40 w-full bg-zinc-800 overflow-hidden">
+                            <img
+                              src={post.image_url}
+                              alt={post.title}
+                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                            />
+                          </div>
+                        )}
+                        <div className="p-6 pb-2">
+                          <div className="mb-3 flex items-center justify-between">
+                            <span className="text-xs font-bold text-[#03C75A] bg-[#03C75A]/10 px-2.5 py-1 rounded-md border border-[#03C75A]/20">
+                              @{post.username || post.blog?.user?.username || "bat_tech"} •{" "}
+                              {post.blog_title || post.blog?.title || "Monger Blog"}
+                            </span>
+                          </div>
+                          <h3 className="text-lg font-black text-white mb-2 group-hover:text-[#03C75A] transition-colors line-clamp-2">
+                            {post.title}
+                          </h3>
+                          <p className="text-zinc-400 text-xs line-clamp-2 mb-4 leading-relaxed font-normal">
+                            {post.content}
+                          </p>
+                        </div>
                       </div>
-                      <h3 className="text-lg font-black text-white mb-2 group-hover:text-[#03C75A] transition-colors line-clamp-2">
-                        {post.title}
-                      </h3>
-                      <p className="text-zinc-400 text-xs line-clamp-2 mb-4 leading-relaxed font-normal">
-                        {post.content}
-                      </p>
-                      <div className="flex items-center gap-4 text-xs text-zinc-500 pt-3 border-t border-zinc-800/60">
+                      <div className="flex items-center gap-4 text-xs text-zinc-500 px-6 py-4 border-t border-zinc-800/60">
                         <span className="flex items-center gap-1">
-                          <Eye size={12} /> {post.views || 420}
+                          <Eye size={12} /> {post.views ?? 0}
                         </span>
                         <span className="flex items-center gap-1">
                           <Clock size={12} /> {new Date(post.created_at).toLocaleDateString()}

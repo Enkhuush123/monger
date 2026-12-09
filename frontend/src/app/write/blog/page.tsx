@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Header from "@/components/Header";
+import ImageUpload from "@/components/ImageUpload";
 import { getApiUrl } from "@/lib/api";
 import { useLanguage } from "@/context/LanguageContext";
 import { Lang } from "@/lib/i18n";
@@ -34,6 +35,7 @@ const BLOG_WRITE_COPY: Record<Lang, {
   newPostHeading: string;
   postTitleLabel: string;
   postTitlePlaceholder: string;
+  postImageLabel: string;
   postContentLabel: string;
   postContentPlaceholder: string;
   publishBtn: string;
@@ -67,6 +69,7 @@ const BLOG_WRITE_COPY: Record<Lang, {
     newPostHeading: "Шинэ нийтлэл бичих",
     postTitleLabel: "Нийтлэлийн гарчиг *",
     postTitlePlaceholder: "Жишээ: Улаанбаатарын шилдэг 5 кофе шоп",
+    postImageLabel: "Нийтлэлийн зураг (заавал биш)",
     postContentLabel: "Нийтлэлийн агуулга *",
     postContentPlaceholder: "Агуулгаа энд бичнэ үү...",
     publishBtn: "Нийтлэх",
@@ -100,6 +103,7 @@ const BLOG_WRITE_COPY: Record<Lang, {
     newPostHeading: "새 글 쓰기",
     postTitleLabel: "제목 *",
     postTitlePlaceholder: "예: 울란바토르 조용한 작업 카페 추천",
+    postImageLabel: "게시글 이미지 (선택)",
     postContentLabel: "본문 내용 *",
     postContentPlaceholder: "내용을 자유롭게 작성하세요...",
     publishBtn: "게시하기",
@@ -133,6 +137,7 @@ const BLOG_WRITE_COPY: Record<Lang, {
     newPostHeading: "Write a New Post",
     postTitleLabel: "Post Title *",
     postTitlePlaceholder: "e.g. Five quiet spots for coffee in downtown UB",
+    postImageLabel: "Post Image (optional)",
     postContentLabel: "Content *",
     postContentPlaceholder: "Write your story here...",
     publishBtn: "Publish Post",
@@ -166,6 +171,7 @@ const BLOG_WRITE_COPY: Record<Lang, {
     newPostHeading: "新しい記事を書く",
     postTitleLabel: "記事タイトル *",
     postTitlePlaceholder: "例: ウランバートルのおすすめカフェ5選",
+    postImageLabel: "記事の画像（任意）",
     postContentLabel: "本文 *",
     postContentPlaceholder: "ここに記事を書いてください...",
     publishBtn: "公開する",
@@ -190,6 +196,7 @@ export default function WriteBlog() {
 
   const [postTitle, setPostTitle] = useState("");
   const [postContent, setPostContent] = useState("");
+  const [postImageUrl, setPostImageUrl] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [statusMsg, setStatusMsg] = useState("");
   const [error, setError] = useState("");
@@ -341,6 +348,7 @@ export default function WriteBlog() {
         body: JSON.stringify({
           title: postTitle.trim(),
           content: postContent.trim(),
+          image_url: postImageUrl || null,
         }),
       });
 
@@ -538,6 +546,13 @@ export default function WriteBlog() {
                     onChange={(e) => setPostTitle(e.target.value)}
                     className="w-full px-4 py-3 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-[#03C75A] transition"
                     placeholder={c.postTitlePlaceholder}
+                  />
+                </div>
+                <div>
+                  <ImageUpload
+                    initialUrl={postImageUrl}
+                    onUploadSuccess={(url) => setPostImageUrl(url)}
+                    label={c.postImageLabel}
                   />
                 </div>
                 <div>

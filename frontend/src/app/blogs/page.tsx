@@ -128,8 +128,44 @@ export default function BlogsDirectoryPage() {
   const featuredPost = filtered.length > 0 ? filtered[0] : null;
   const gridPosts = filtered.length > 1 ? filtered.slice(1) : [];
 
-  const toggleLike = (id: number) => {
-    setLikedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  const handleOpenPost = async (post: any) => {
+    setActivePost(post);
+    if (!post?.id) return;
+    try {
+      const res = await fetch(getApiUrl(`/api/v1/blogs/posts/${post.id}/view`), {
+        method: "POST",
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (typeof data?.views === "number") {
+        setPosts((prev) =>
+          prev.map((p) => (p.id === post.id ? { ...p, views: data.views } : p))
+        );
+        setActivePost((curr: any) =>
+          curr && curr.id === post.id ? { ...curr, views: data.views } : curr
+        );
+      }
+    } catch {}
+  };
+
+  const toggleLike = async (id: number) => {
+    if (likedIds[id]) return;
+    setLikedIds((prev) => ({ ...prev, [id]: true }));
+    try {
+      const res = await fetch(getApiUrl(`/api/v1/blogs/posts/${id}/like`), {
+        method: "POST",
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (typeof data?.likes === "number") {
+        setPosts((prev) =>
+          prev.map((p) => (p.id === id ? { ...p, likes: data.likes } : p))
+        );
+        setActivePost((curr: any) =>
+          curr && curr.id === id ? { ...curr, likes: data.likes } : curr
+        );
+      }
+    } catch {}
   };
 
   const handleSharePost = (post: any) => {
@@ -236,21 +272,32 @@ export default function BlogsDirectoryPage() {
             {/* Featured Top Blog Hero */}
             {featuredPost && (
               <div
-                onClick={() => setActivePost(featuredPost)}
-                className="cursor-pointer group bg-zinc-900/75 border border-zinc-800 hover:border-[#03C75A]/60 rounded-3xl overflow-hidden shadow-2xl grid grid-cols-1 md:grid-cols-2 transition"
+                onClick={() => handleOpenPost(featuredPost)}
+                className={`cursor-pointer group bg-zinc-900/75 border border-zinc-800 hover:border-[#03C75A]/60 rounded-3xl overflow-hidden shadow-2xl grid grid-cols-1 ${
+                  featuredPost.image_url ? "md:grid-cols-2" : ""
+                } transition`}
               >
-                <div className="relative h-60 md:h-auto bg-zinc-800 overflow-hidden">
-                  <img
-                    src={featuredPost.image_url || "/places/blue-sky.jpg"}
-                    alt={featuredPost.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                  />
-                  <span className="absolute top-4 left-4 text-[10px] font-black uppercase bg-[#03C75A] text-black px-3 py-1 rounded-full">
-                    {bT.featuredBadge} • {localizeCategory(featuredPost.topic || "Технологи", lang)}
-                  </span>
-                </div>
+                {featuredPost.image_url && (
+                  <div className="relative h-60 md:h-auto bg-zinc-800 overflow-hidden">
+                    <img
+                      src={featuredPost.image_url}
+                      alt={featuredPost.title}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                    />
+                    <span className="absolute top-4 left-4 text-[10px] font-black uppercase bg-[#03C75A] text-black px-3 py-1 rounded-full">
+                      {bT.featuredBadge}
+                      {featuredPost.topic ? ` • ${localizeCategory(featuredPost.topic, lang)}` : ""}
+                    </span>
+                  </div>
+                )}
                 <div className="p-6 sm:p-8 flex flex-col justify-between">
                   <div>
+                    {!featuredPost.image_url && (
+                      <span className="inline-block text-[10px] font-black uppercase bg-[#03C75A] text-black px-3 py-1 rounded-full mb-3">
+                        {bT.featuredBadge}
+                        {featuredPost.topic ? ` • ${localizeCategory(featuredPost.topic, lang)}` : ""}
+                      </span>
+                    )}
                     <div className="flex items-center gap-2 text-xs font-bold text-[#03C75A] mb-3">
                       <User size={13} /> @{featuredPost.username || featuredPost.blog?.user?.username || "bat_tech"} •{" "}
                       {featuredPost.blog_title || featuredPost.blog?.title || "Monger Blog"}
@@ -266,7 +313,7 @@ export default function BlogsDirectoryPage() {
                   <div className="flex items-center justify-between pt-4 border-t border-zinc-800">
                     <div className="flex items-center gap-4 text-xs text-zinc-500">
                       <span className="flex items-center gap-1">
-                        <Eye size={13} /> {featuredPost.views || 420}
+                        <Eye size={13} /> {featuredPost.views ?? 0}
                       </span>
                       <span className="flex items-center gap-1">
                         <Clock size={13} /> ~{featuredPost.read_minutes || 4} {bT.readMin}
@@ -287,31 +334,43 @@ export default function BlogsDirectoryPage() {
                   const username = post.username || post.blog?.user?.username || "bat_tech";
                   const blogTitle = post.blog_title || post.blog?.title || "Monger Blog";
                   const liked = Boolean(likedIds[post.id]);
-                  const likeCount = (post.likes || 40) + (liked ? 1 : 0);
+                  const likeCount = post.likes ?? 0;
 
                   return (
                     <article
                       key={post.id}
-                      onClick={() => setActivePost(post)}
+                      onClick={() => handleOpenPost(post)}
                       className="cursor-pointer group bg-zinc-900/70 backdrop-blur-xl rounded-3xl border border-zinc-800/80 hover:border-[#03C75A]/50 transition-all duration-300 flex flex-col justify-between hover:-translate-y-1 shadow-xl overflow-hidden"
                     >
                       <div>
-                        <div className="relative h-44 w-full bg-zinc-800 overflow-hidden">
-                          <img
-                            src={post.image_url || "/places/roc-caffeine.webp"}
-                            alt={post.title}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/75 via-transparent to-transparent" />
-                          <span className="absolute top-3 left-3 text-[10px] font-black text-[#03C75A] uppercase bg-zinc-950/85 backdrop-blur-md px-2.5 py-1 rounded-full border border-[#03C75A]/30">
-                            {localizeCategory(post.topic || "Нийтлэл", lang)}
-                          </span>
-                          <span className="absolute bottom-2.5 right-3 text-[10px] font-bold text-zinc-200 bg-black/70 px-2 py-0.5 rounded-full">
-                            ~{post.read_minutes || 3} {bT.readMin}
-                          </span>
-                        </div>
+                        {post.image_url && (
+                          <div className="relative h-44 w-full bg-zinc-800 overflow-hidden">
+                            <img
+                              src={post.image_url}
+                              alt={post.title}
+                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/75 via-transparent to-transparent" />
+                            <span className="absolute top-3 left-3 text-[10px] font-black text-[#03C75A] uppercase bg-zinc-950/85 backdrop-blur-md px-2.5 py-1 rounded-full border border-[#03C75A]/30">
+                              {localizeCategory(post.topic || "Блог", lang)}
+                            </span>
+                            <span className="absolute bottom-2.5 right-3 text-[10px] font-bold text-zinc-200 bg-black/70 px-2 py-0.5 rounded-full">
+                              ~{post.read_minutes || 3} {bT.readMin}
+                            </span>
+                          </div>
+                        )}
 
                         <div className="p-5">
+                          {!post.image_url && (
+                            <div className="flex items-center justify-between gap-2 mb-2.5">
+                              <span className="text-[10px] font-black text-[#03C75A] uppercase bg-[#03C75A]/10 px-2.5 py-1 rounded-full border border-[#03C75A]/25">
+                                {localizeCategory(post.topic || "Блог", lang)}
+                              </span>
+                              <span className="text-[10px] font-bold text-zinc-400">
+                                ~{post.read_minutes || 3} {bT.readMin}
+                              </span>
+                            </div>
+                          )}
                           <div className="text-[11px] font-bold text-zinc-400 mb-2 truncate">
                             @{username} • {blogTitle}
                           </div>
@@ -327,7 +386,7 @@ export default function BlogsDirectoryPage() {
                       <div className="flex items-center justify-between text-xs text-zinc-500 px-5 py-3.5 border-t border-zinc-800/60">
                         <div className="flex items-center gap-3">
                           <span className="flex items-center gap-1">
-                            <Eye size={13} /> {post.views || 420}
+                            <Eye size={13} /> {post.views ?? 0}
                           </span>
                           <span className={`flex items-center gap-1 ${liked ? "text-rose-400" : ""}`}>
                             <Heart size={13} fill={liked ? "currentColor" : "none"} /> {likeCount}
@@ -413,7 +472,7 @@ export default function BlogsDirectoryPage() {
                     }`}
                   >
                     <Heart size={13} fill={likedIds[activePost.id] ? "currentColor" : "none"} />
-                    {(activePost.likes || 40) + (likedIds[activePost.id] ? 1 : 0)}
+                    {activePost.likes ?? 0}
                   </button>
 
                   <button

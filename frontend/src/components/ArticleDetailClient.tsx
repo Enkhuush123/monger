@@ -185,7 +185,7 @@ export default function ArticleDetailClient({
                 </span>
                 <span>•</span>
                 <span className="flex items-center gap-1.5">
-                  <Eye size={14} /> {currentArticle.views || 1200} {nT.viewsSuffix}
+                  <Eye size={14} /> {currentArticle.views ?? 0} {nT.viewsSuffix}
                 </span>
               </div>
             </header>
@@ -225,7 +225,7 @@ export default function ArticleDetailClient({
                     </div>
                     <div className="px-4 pb-3 flex items-center justify-between text-[11px] text-zinc-500">
                       <span>
-                        {rel.views || 0} {nT.viewsSuffix}
+                        {rel.views ?? 0} {nT.viewsSuffix}
                       </span>
                       <ArrowUpRight size={13} className="text-[#03C75A]" />
                     </div>

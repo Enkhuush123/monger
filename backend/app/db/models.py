@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey, Text, Float
+from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey, Text, Float, LargeBinary
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from app.db.database import Base
@@ -65,7 +65,9 @@ class BlogPost(Base):
     id = Column(Integer, primary_key=True, index=True)
     title = Column(String, index=True, nullable=False)
     content = Column(Text, nullable=False)
+    image_url = Column(String, nullable=True)
     views = Column(Integer, default=0)
+    likes = Column(Integer, default=0)
     
     blog_id = Column(Integer, ForeignKey("blogs.id"))
     
@@ -188,6 +190,16 @@ class SubscriptionOrder(Base):
     amount_mnt = Column(Integer, nullable=False)
     status = Column(String, default="pending", index=True)
     payment_ref = Column(String, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class UploadedImage(Base):
+    __tablename__ = "uploaded_images"
+
+    id = Column(Integer, primary_key=True, index=True)
+    filename = Column(String, nullable=False)
+    content_type = Column(String, nullable=False)
+    data = Column(LargeBinary, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 

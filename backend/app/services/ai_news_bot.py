@@ -466,7 +466,7 @@ def publish_auto_news(
                 title=title,
                 content=content,
                 image_url=item["image_url"],
-                views=random.randint(60, 260),
+                views=0,
                 category_id=category.id,
                 author_id=ai_author.id,
             )

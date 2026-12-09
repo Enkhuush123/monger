@@ -93,13 +93,15 @@ class BlogResponse(BlogBase):
 class BlogPostBase(BaseModel):
     title: str
     content: str
+    image_url: Optional[str] = None
 
 class BlogPostCreate(BlogPostBase):
     pass
 
 class BlogPostResponse(BlogPostBase):
     id: int
-    views: int
+    views: int = 0
+    likes: int = 0
     blog_id: int
     created_at: datetime
     updated_at: Optional[datetime] = None

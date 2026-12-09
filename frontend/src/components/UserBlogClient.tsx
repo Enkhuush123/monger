@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Header from "@/components/Header";
 import { getApiUrl } from "@/lib/api";
@@ -25,16 +25,19 @@ export default function UserBlogClient({
 
   const [currentBlog, setCurrentBlog] = useState<any>(blog);
   const [currentPosts, setCurrentPosts] = useState<any[]>(posts);
+  const [hasLivePosts, setHasLivePosts] = useState<boolean>(!isFallback);
   const [blogTitle, setBlogTitle] = useState<string>(blog?.title || `${username}`);
   const [blogDesc, setBlogDesc] = useState<string>(blog?.description || "");
   const [translatedPosts, setTranslatedPosts] = useState<
     Record<number, { title: string; content: string }>
   >({});
+  const trackedPostIdsRef = useRef<Set<number>>(new Set());
 
   useEffect(() => {
     setCurrentBlog(blog);
     setCurrentPosts(posts);
-  }, [blog, posts]);
+    setHasLivePosts(!isFallback);
+  }, [blog, posts, isFallback]);
 
   useEffect(() => {
     if (!isFallback) return;
@@ -50,7 +53,10 @@ export default function UserBlogClient({
       .then(([bData, pData]) => {
         if (cancelled) return;
         if (bData && bData.title) setCurrentBlog(bData);
-        if (Array.isArray(pData)) setCurrentPosts(pData);
+        if (Array.isArray(pData)) {
+          setCurrentPosts(pData);
+          setHasLivePosts(true);
+        }
       })
       .catch(() => {});
 
@@ -58,6 +64,36 @@ export default function UserBlogClient({
       cancelled = true;
     };
   }, [isFallback, username]);
+
+  useEffect(() => {
+    if (!hasLivePosts || currentPosts.length === 0) return;
+    const untracked = currentPosts.filter((p: any) => p?.id && !trackedPostIdsRef.current.has(p.id));
+    if (untracked.length === 0) return;
+
+    untracked.forEach((p: any) => trackedPostIdsRef.current.add(p.id));
+
+    Promise.all(
+      untracked.map((p: any) =>
+        fetch(getApiUrl(`/api/v1/blogs/posts/${p.id}/view`), { method: "POST" })
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null)
+      )
+    ).then((results) => {
+      const viewMap = new Map<number, number>();
+      results.forEach((res) => {
+        if (res?.id && typeof res.views === "number") {
+          viewMap.set(res.id, res.views);
+        }
+      });
+      if (viewMap.size > 0) {
+        setCurrentPosts((prev) =>
+          prev.map((p: any) =>
+            viewMap.has(p.id) ? { ...p, views: viewMap.get(p.id) } : p
+          )
+        );
+      }
+    });
+  }, [hasLivePosts, currentPosts]);
 
   useEffect(() => {
     const rawTitle = currentBlog?.title || `${username}`;
@@ -194,12 +230,10 @@ export default function UserBlogClient({
                       <BookOpen size={13} className="text-[#03C75A]" />
                       {currentPosts.length} {t.nav.blogs}
                     </span>
-                    {totalViews > 0 && (
-                      <span className="inline-flex items-center gap-1.5">
-                        <Eye size={13} className="text-[#03C75A]" />
-                        {totalViews.toLocaleString()} {t.news.viewsSuffix}
-                      </span>
-                    )}
+                    <span className="inline-flex items-center gap-1.5">
+                      <Eye size={13} className="text-[#03C75A]" />
+                      {totalViews.toLocaleString()} {t.news.viewsSuffix}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -271,7 +305,7 @@ export default function UserBlogClient({
                         {new Date(post.created_at || Date.now()).toLocaleDateString()}
                       </span>
                       <span className="flex items-center gap-1 text-xs text-zinc-500">
-                        <Eye size={12} /> {post.views || 0}
+                        <Eye size={12} /> {post.views ?? 0}
                       </span>
                     </div>
                     <h3 className="text-xl font-extrabold text-white mb-3 hover:text-[#03C75A] transition">
