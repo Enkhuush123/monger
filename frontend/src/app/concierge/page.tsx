@@ -95,12 +95,12 @@ function buildFallbackPlan(lang: Lang, days: number, style: string, query: strin
   return {
     title:
       lang === "ko"
-        ? "울란바토르 스마트 맞춤 여행 플랜 (Monger AI)"
+        ? "울란바토르 맞춤 여행 코스"
         : lang === "en"
-        ? "Curated Ulaanbaatar Smart Itinerary (Monger AI)"
+        ? "Ulaanbaatar City Itinerary"
         : lang === "ja"
-        ? "ウランバートル・スマート観光プラン"
-        : "Улаанбаатарын Ухаалаг Маршрут (Monger AI)",
+        ? "ウランバートル観光プラン"
+        : "Улаанбаатараар аялах маршрут",
     summary:
       lang === "ko"
         ? `${days}일 동안 가장 검증된 SmartPlace 명소 ${selected.length}곳을 연결했습니다.`

@@ -171,7 +171,13 @@ export default function ArticleDetailClient({
               <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-400 pt-2">
                 <span className="flex items-center gap-1.5 text-zinc-300 font-medium">
                   <User size={14} className="text-[#03C75A]" />{" "}
-                  {currentArticle.author?.username || "Monger AI"}
+                  {!currentArticle.author?.username ||
+                  currentArticle.author.username === "monger_ai_news" ||
+                  currentArticle.author.username === "monger_reporter"
+                    ? lang === "mn"
+                      ? "Monger Редакц"
+                      : "Monger News"
+                    : currentArticle.author.username}
                 </span>
                 <span>•</span>
                 <span className="flex items-center gap-1.5">

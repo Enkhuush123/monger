@@ -50,7 +50,7 @@ const PLANS = [
       "Хөх Баталгаажсан тэмдэг (SmartPlace Verified)",
       "4 Хэлтэй Дижитал QR Меню + Хэвлэх ширээний QR",
       "Газрын зураг дээр гэрэлтдэг Топ пин & Ангилалд эхний 3-т",
-      "AI Аяллын Хөтөч (Concierge)-ийн тэргүүн санал болголт",
+      "Аяллын хөтчийн тэргүүн санал болголт",
       "Бодит хандалт болон үнэлгээний хяналт",
     ],
     cta: "SmartPlace Pro Авах",
@@ -85,7 +85,7 @@ const PRICING_COPY: Record<Lang, {
   mn: {
     pillars: [
       { title: "4 Хэлтэй Ширээний QR Меню", desc: "Жуулчин ширээн дээрх QR кодыг уншуулахад Солонгос, Япон, Англи хэлээр үнэ, тайлбар нь шууд гарч ирнэ." },
-      { title: "AI Хөтөч & Газрын Зургийн Топ", desc: "“Улаанбаатарт хаана орох вэ?” гэж асуух бүрт манай AI төлөвлөгч танай газрыг хамгийн түрүүнд санал болгоно." },
+      { title: "Аяллын хөтөч & Газрын зургийн топ", desc: "“Улаанбаатарт хаана орох вэ?” гэж хайх бүрт манай аяллын хөтөч танай газрыг хамгийн түрүүнд санал болгоно." },
       { title: "SmartPlace Хөх Тэмдэг", desc: "Албан ёсны баталгаажсан тэмдэг нь хэрэглэгчид болон гадаадын аялагчдын итгэлийг 3 дахин нэмэгдүүлдэг." },
     ],
     plans: PLANS,
@@ -97,7 +97,7 @@ const PRICING_COPY: Record<Lang, {
   ko: {
     pillars: [
       { title: "4개국어 테이블 QR 메뉴", desc: "손님이 테이블 QR을 스캔하면 한국어·영어·일본어·몽골어 메뉴와 가격이 즉시 표시됩니다." },
-      { title: "AI 여행 컨시어지 & 지도 상위 노출", desc: "여행자가 일정을 요청할 때 AI 컨시어지와 지도가 귀하의 매장을 우선 추천합니다." },
+      { title: "여행 가이드 & 지도 상위 노출", desc: "여행자가 일정을 찾을 때 Monger 가이드와 지도가 귀하의 매장을 우선 추천합니다." },
       { title: "SmartPlace 블루 인증 배지", desc: "공식 인증 마크를 통해 외국인 관광객과 현지 고객의 신뢰도를 3배 이상 높여줍니다." },
     ],
     plans: [
@@ -110,7 +110,7 @@ const PRICING_COPY: Record<Lang, {
       {
         id: "pro", name: "SmartPlace Pro", badge: "가장 인기", priceText: "49,000 ₮", period: "/ 월",
         desc: "한국인·일본인 관광객과 현지 젊은 층의 방문을 극대화하는 통합 패키지.",
-        features: ["SmartPlace 블루 공식 인증 배지", "4개국어 디지털 QR 메뉴 + 인쇄용 테이블 QR", "지도 하이라이트 핀 & 카테고리 Top 3 노출", "AI 여행 컨시어지 우선 추천", "실시간 조회수 및 평점 리포트"],
+        features: ["SmartPlace 블루 공식 인증 배지", "4개국어 디지털 QR 메뉴 + 인쇄용 테이블 QR", "지도 하이라이트 핀 & 카테고리 Top 3 노출", "여행 가이드 우선 추천", "실시간 조회수 및 평점 리포트"],
         cta: "SmartPlace Pro 시작하기", highlight: true,
       },
       {
@@ -128,7 +128,7 @@ const PRICING_COPY: Record<Lang, {
   en: {
     pillars: [
       { title: "4-Language Table QR Menu", desc: "Tourists scan your table QR code to browse dishes, descriptions, and prices in Korean, Japanese, English, and Mongolian." },
-      { title: "AI Concierge & Top Map Ranking", desc: "Whenever visitors ask our AI planner where to go in Ulaanbaatar, your venue is recommended first." },
+      { title: "City Guide & Top Map Ranking", desc: "Whenever visitors explore places to go in Ulaanbaatar, your venue is recommended first." },
       { title: "SmartPlace Verified Badge", desc: "Official verification triples trust among international travelers and local diners." },
     ],
     plans: [
@@ -141,7 +141,7 @@ const PRICING_COPY: Record<Lang, {
       {
         id: "pro", name: "SmartPlace Pro", badge: "Most Popular", priceText: "49,000 ₮", period: "/ mo",
         desc: "Full growth suite to convert Korean, Japanese, English tourists and young locals.",
-        features: ["Blue SmartPlace Verified badge", "4-Language Digital QR Menu + Printable Table QR", "Highlighted map pin & Top 3 category placement", "Priority AI Travel Concierge recommendations", "Live view & rating insights"],
+        features: ["Blue SmartPlace Verified badge", "4-Language Digital QR Menu + Printable Table QR", "Highlighted map pin & Top 3 category placement", "Priority City Guide recommendations", "Live view & rating insights"],
         cta: "Get SmartPlace Pro", highlight: true,
       },
       {
@@ -159,7 +159,7 @@ const PRICING_COPY: Record<Lang, {
   ja: {
     pillars: [
       { title: "4言語テーブルQRメニュー", desc: "テーブルのQRコードを読み取るだけで、韓国語・英語・日本語・モンゴル語で料理と価格を表示します。" },
-      { title: "AIコンシェルジュ＆地図上位表示", desc: "観光客がウランバートルのスポットをAIに尋ねると、貴店を最優先でおすすめします。" },
+      { title: "旅行ガイド＆地図上位表示", desc: "観光客がウランバートルの人気スポットを探す際、貴店を最優先でおすすめします。" },
       { title: "SmartPlace公式認証バッジ", desc: "公式認証マークにより、海外旅行客と地元ユーザーの信頼度が3倍以上に向上します。" },
     ],
     plans: [
@@ -172,7 +172,7 @@ const PRICING_COPY: Record<Lang, {
       {
         id: "pro", name: "SmartPlace Pro", badge: "人気No.1", priceText: "49,000 ₮", period: "/ 月",
         desc: "訪モンゴル観光客と地元の若者の集客を最大化するフルパッケージ。",
-        features: ["SmartPlace公式認証ブルーバッジ", "4言語デジタルQRメニュー＋印刷用テーブルQR", "マップ強調ピン＆カテゴリー上位3位表示", "AIトラベルコンシェルジュ優先紹介", "アクセス・評価アナリティクス"],
+        features: ["SmartPlace公式認証ブルーバッジ", "4言語デジタルQRメニュー＋印刷用テーブルQR", "マップ強調ピン＆カテゴリー上位3位表示", "旅行ガイドでの優先紹介", "アクセス・評価アナリティクス"],
         cta: "SmartPlace Proを申し込む", highlight: true,
       },
       {

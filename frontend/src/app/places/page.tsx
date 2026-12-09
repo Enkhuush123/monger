@@ -24,7 +24,7 @@ const LANGUAGES: { code: Lang; name: string; flag: string; title: string }[] = [
 
 const UI_TEXT: Record<Lang, any> = {
   mn: {
-    heroBadge: "Monger Place • Дижитал Лавлах",
+    heroBadge: "Monger Place",
     heroTitle: "Улаанбаатарын Шилдэг Газрууд",
     heroSub: "Монголчууд болон гадаадын зочдын бодит үнэлгээтэй шилдэг ресторан, кофе шоп, үзвэр, үйлчилгээ.",
     searchPlaceholder: "Нэр, байршил, хоолоор хайх...",
@@ -42,7 +42,7 @@ const UI_TEXT: Record<Lang, any> = {
     hotel: "Зочид буудал",
     attraction: "Үзвэр & Соёл",
     nightlife: "Шөнийн клуб",
-    conciergeBtn: "✨ AI Аяллын Хөтөч",
+    conciergeBtn: "Аяллын хөтөч",
     gridView: "Жагсаалт",
     mapView: "Газрын зураг"
   },
@@ -65,7 +65,7 @@ const UI_TEXT: Record<Lang, any> = {
     hotel: "호텔·숙소",
     attraction: "관광명소·문화",
     nightlife: "펍·라운지",
-    conciergeBtn: "✨ AI 여행 컨시어지",
+    conciergeBtn: "여행 가이드",
     gridView: "목록",
     mapView: "지도"
   },
@@ -88,7 +88,7 @@ const UI_TEXT: Record<Lang, any> = {
     hotel: "Hotels & Stays",
     attraction: "Culture & Sights",
     nightlife: "Nightlife & Pubs",
-    conciergeBtn: "✨ AI Concierge",
+    conciergeBtn: "City Guide",
     gridView: "List",
     mapView: "Map"
   },
@@ -111,7 +111,7 @@ const UI_TEXT: Record<Lang, any> = {
     hotel: "ホテル・宿泊",
     attraction: "観光・名所",
     nightlife: "ナイトライフ",
-    conciergeBtn: "✨ AIコンシェルジュ",
+    conciergeBtn: "旅行ガイド",
     gridView: "リスト",
     mapView: "地図"
   }

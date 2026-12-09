@@ -18,8 +18,14 @@ import {
   Megaphone,
   Sparkles,
   User,
-  RefreshCw,
 } from "lucide-react";
+
+function formatNewsAuthor(username: string | undefined, lang: string): string {
+  if (!username || username === "monger_ai_news" || username === "monger_reporter") {
+    return lang === "mn" ? "Monger Редакц" : "Monger News";
+  }
+  return `@${username}`;
+}
 
 const NEWS_CATEGORIES = [
   "Бүгд",
@@ -49,7 +55,6 @@ export default function NewsCatalogClient({
 
   const [articles, setArticles] = useState<any[]>(initialArticles);
   const [loading, setLoading] = useState(false);
-  const [refreshingAi, setRefreshingAi] = useState(false);
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [selectedCategory, setSelectedCategory] = useState("Бүгд");
   const [searchAd, setSearchAd] = useState<any>(null);
@@ -72,26 +77,6 @@ export default function NewsCatalogClient({
       cancelled = true;
     };
   }, [isFallback]);
-
-  const handleRefreshAiNews = async () => {
-    if (refreshingAi) return;
-    setRefreshingAi(true);
-    try {
-      await fetch(getApiUrl("/api/v1/articles/ai-auto-publish?count_per_topic=3"), {
-        method: "POST",
-      });
-      const res = await fetch(getApiUrl("/api/v1/articles?limit=30"));
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data) && data.length > 0) {
-          setArticles(data);
-        }
-      }
-    } catch {
-    } finally {
-      setRefreshingAi(false);
-    }
-  };
 
   useEffect(() => {
     if (lang === "mn" || !articles || articles.length === 0) return;
@@ -214,9 +199,6 @@ export default function NewsCatalogClient({
                 <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-[#03C75A] bg-[#03C75A]/10 border border-[#03C75A]/25 px-3.5 py-1.5 rounded-full">
                   <Newspaper size={13} /> {nT.badge}
                 </span>
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-300 bg-zinc-950/90 border border-zinc-800 px-3 py-1.5 rounded-full">
-                  {nT.autoScheduleBadge}
-                </span>
               </div>
               <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
                 {nT.title}
@@ -224,23 +206,12 @@ export default function NewsCatalogClient({
               <p className="text-xs sm:text-sm text-zinc-400 mt-1">{nT.sub}</p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 self-start">
-              <button
-                type="button"
-                onClick={handleRefreshAiNews}
-                disabled={refreshingAi}
-                className="inline-flex items-center gap-2 bg-zinc-950/90 hover:bg-zinc-800 border border-[#03C75A]/40 text-[#03C75A] font-extrabold text-xs px-4 py-3 rounded-full transition disabled:opacity-60"
-              >
-                <RefreshCw size={14} className={refreshingAi ? "animate-spin" : ""} />
-                🤖 {refreshingAi ? nT.refreshingBtn : nT.refreshBtn}
-              </button>
-              <Link
-                href="/write"
-                className="inline-flex items-center gap-2 bg-[#03C75A] hover:bg-[#02b350] text-black font-black text-xs px-5 py-3 rounded-full transition shadow-lg shadow-[#03C75A]/25"
-              >
-                <Edit3 size={14} /> {nT.postBtn}
-              </Link>
-            </div>
+            <Link
+              href="/write"
+              className="inline-flex items-center gap-2 bg-[#03C75A] hover:bg-[#02b350] text-black font-black text-xs px-5 py-3 rounded-full transition shadow-lg shadow-[#03C75A]/25 self-start"
+            >
+              <Edit3 size={14} /> {nT.postBtn}
+            </Link>
           </div>
 
           <form onSubmit={handleSearch} className="relative max-w-xl z-10">
@@ -329,7 +300,7 @@ export default function NewsCatalogClient({
                           <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-400">
                             <span className="flex items-center gap-1.5 text-zinc-200 font-bold">
                               <User size={13} className="text-[#03C75A]" />
-                              @{leadArticle.author?.username || "monger_reporter"}
+                              {formatNewsAuthor(leadArticle.author?.username, lang)}
                             </span>
                             <span className="flex items-center gap-1.5">
                               <Eye size={13} /> {leadArticle.views || 0}
@@ -375,7 +346,7 @@ export default function NewsCatalogClient({
                               <div className="p-5">
                                 <div className="flex items-center justify-between mb-2">
                                   <span className="text-[11px] font-bold text-zinc-400">
-                                    @{article.author?.username || "monger_reporter"}
+                                    {formatNewsAuthor(article.author?.username, lang)}
                                   </span>
                                   <ArrowUpRight size={15} className="text-zinc-500 group-hover:text-[#03C75A] transition" />
                                 </div>

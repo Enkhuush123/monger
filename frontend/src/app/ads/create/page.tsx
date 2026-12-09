@@ -53,6 +53,7 @@ const AD_TYPES_BY_LANG: Record<Lang, { id: string; title: string; price: number;
 };
 
 const ADS_CREATE_TEXT: Record<Lang, {
+  badge: string;
   heroTitle: string;
   heroSub: string;
   step1: string;
@@ -71,72 +72,76 @@ const ADS_CREATE_TEXT: Record<Lang, {
   payBtn: string;
 }> = {
   mn: {
+    badge: "Monger Сурталчилгаа",
     heroTitle: "Бизнесээ Олон Нийтэд Хүргэх",
-    heroSub: "QPay-ээр хэдхэн хоромд төлбөрөө хийж, Monger-ийн өдөр тутмын идэвхтэй уншигчдад бүтээгдэхүүн, үйлчилгээгээ танилцуул.",
+    heroSub: "QPay-ээр хэдхэн хоромд төлбөрөө хийж, Monger-ийн уншигчдад бүтээгдэхүүн, үйлчилгээгээ танилцуулаарай.",
     step1: "1. Зар байршуулах төрлөө сонгоно уу",
     perDay: "/өдөр",
     step2: "2. Зарын мэдээллээ оруулна уу",
     adTitleLabel: "Зарын гарчиг *",
     adDescLabel: "Богино тайлбар",
     urlLabel: "Очих веб линк эсвэл Фэйсбүүк хуудас *",
-    imageLabel: "Баннер сурталчилгааны зураг (Утас эсвэл Компьютерээс)",
-    keywordLabel: "Зорилтот хайлтын түлхүүр үг (Түлхүүр үгээр хайхад гарч ирнэ)",
+    imageLabel: "Баннер зураг",
+    keywordLabel: "Зорилтот хайлтын түлхүүр үг",
     phoneLabel: "Холбоо барих утасны дугаар",
-    durationLabel: "Байрших хугацаа (Хоногоор)",
+    durationLabel: "Байрших хугацаа",
     dayUnit: "хоног",
     totalLabel: "Нийт төлөх дүн:",
     preparing: "Бэлтгэж байна...",
     payBtn: "QPay-ээр Төлөх & Идэвхжүүлэх",
   },
   ko: {
+    badge: "Monger 광고",
     heroTitle: "수천 명의 사용자에게 비즈니스 홍보하기",
-    heroSub: "QPay로 간편하게 결제하고 Monger의 일일 활성 독자 및 여행객에게 브랜드와 매장을 소개하세요.",
+    heroSub: "QPay로 간편하게 결제하고 Monger의 독자 및 여행객에게 브랜드와 매장을 소개하세요.",
     step1: "1. 광고 노출 위치 선택",
     perDay: "/일",
     step2: "2. 광고 세부 정보 입력",
     adTitleLabel: "광고 제목 *",
     adDescLabel: "짧은 설명",
     urlLabel: "연결 웹사이트 또는 SNS 링크 *",
-    imageLabel: "배너 이미지 (휴대폰/PC 업로드)",
-    keywordLabel: "타겟 검색 키워드 (검색 시 상단 노출)",
+    imageLabel: "배너 이미지",
+    keywordLabel: "타겟 검색 키워드",
     phoneLabel: "연락처 전화번호",
-    durationLabel: "노출 기간 (일수)",
+    durationLabel: "노출 기간",
     dayUnit: "일",
     totalLabel: "총 결제 금액:",
     preparing: "처리 중...",
     payBtn: "QPay 결제 및 즉시 활성화",
   },
   en: {
+    badge: "Monger Ads",
     heroTitle: "Reach Thousands Across Mongolia",
-    heroSub: "Pay in seconds via QPay and showcase your business to Monger's daily readers and international travelers.",
+    heroSub: "Pay in seconds via QPay and showcase your business to Monger readers and travelers.",
     step1: "1. Choose Ad Placement",
     perDay: "/day",
     step2: "2. Campaign Details",
     adTitleLabel: "Ad Headline *",
     adDescLabel: "Short Description",
     urlLabel: "Destination Website or Social Link *",
-    imageLabel: "Banner Image (Upload from Phone or PC)",
-    keywordLabel: "Target Search Keyword (Appears at top of matching searches)",
+    imageLabel: "Banner Image",
+    keywordLabel: "Target Search Keyword",
     phoneLabel: "Contact Phone Number",
-    durationLabel: "Campaign Duration (Days)",
+    durationLabel: "Campaign Duration",
     dayUnit: "days",
     totalLabel: "Total Due:",
     preparing: "Preparing...",
     payBtn: "Pay with QPay & Activate",
   },
   ja: {
+    badge: "Monger 広告",
     heroTitle: "モンゴルのユーザーへビジネスを発信",
-    heroSub: "QPayで数秒決済し、Mongerのアクティブ読者や観光客へ貴社の商品・サービスを届けましょう。",
+    heroSub: "QPayで数秒決済し、Mongerの読者や観光客へ商品・サービスを届けましょう。",
     step1: "1. 広告掲載枠を選択",
     perDay: "/日",
     step2: "2. 広告内容を入力",
     adTitleLabel: "広告タイトル *",
     adDescLabel: "簡単な説明",
     urlLabel: "リンク先URL・SNSページ *",
-    imageLabel: "バナー画像（スマホ・PCからアップロード）",
+    imageLabel: "バナー画像",
     keywordLabel: "ターゲット検索キーワード",
     phoneLabel: "連絡先電話番号",
-    durationLabel: "掲載期間（日数）",
+    durationLabel: "掲載期間",
     dayUnit: "日",
     totalLabel: "お支払い合計:",
     preparing: "準備中...",
@@ -226,7 +231,7 @@ export default function CreateAdPage() {
         {/* Header */}
         <div className="text-center mb-10">
           <div className="inline-flex items-center gap-2 bg-[#03C75A]/10 border border-[#03C75A]/20 text-[#03C75A] font-extrabold text-xs px-4 py-1.5 rounded-full mb-3 shadow-inner">
-            <Sparkles size={14} /> Monger Ads Self-Serve Platform
+            <Sparkles size={14} /> {ac.badge}
           </div>
           <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight mb-3">
             {ac.heroTitle}

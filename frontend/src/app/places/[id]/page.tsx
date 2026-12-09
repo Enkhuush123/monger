@@ -40,11 +40,11 @@ const UI_TEXT: Record<Lang, any> = {
     submitting: "Илгээж байна...",
     success: "Таны сэтгэгдэл амжилттай нийтлэгдлээ!",
     noReviews: "Одоогоор сэтгэгдэл алга байна. Та хамгийн анхны үнэлгээг үлдээгээрэй!",
-    viewMenu: "📱 4 Хэлтэй Меню Үзэх",
-    qrStand: "🖨️ Ширээний QR Авах",
+    viewMenu: "4 хэлтэй цэс үзэх",
+    qrStand: "Ширээний QR авах",
     featuredMenu: "Онцлох Цэс & Үнэ",
     viewAllMenu: "Бүх цэсийг үзэх",
-    mapDirections: "Байршил & Зам Заах (Сансрын / Гудамжны зураг)"
+    mapDirections: "Байршил ба зам заах"
   },
   ko: {
     back: "플레이스 목록으로",
@@ -61,11 +61,11 @@ const UI_TEXT: Record<Lang, any> = {
     submitting: "등록 중...",
     success: "리뷰가 성공적으로 등록되었습니다!",
     noReviews: "아직 등록된 리뷰가 없습니다. 첫 번째 리뷰어가 되어보세요!",
-    viewMenu: "📱 4개국어 디지털 메뉴",
-    qrStand: "🖨️ 테이블 QR 받기",
+    viewMenu: "4개국어 메뉴 보기",
+    qrStand: "테이블 QR 받기",
     featuredMenu: "대표 메뉴 & 가격",
     viewAllMenu: "전체 메뉴 보기",
-    mapDirections: "위치 및 길찾기 (위성 / 일반 지도)"
+    mapDirections: "위치 및 길찾기"
   },
   en: {
     back: "Back to All Places",
@@ -82,11 +82,11 @@ const UI_TEXT: Record<Lang, any> = {
     submitting: "Submitting...",
     success: "Your review was posted successfully!",
     noReviews: "No reviews yet. Be the first to leave feedback!",
-    viewMenu: "📱 4-Language Digital Menu",
-    qrStand: "🖨️ Get Table QR",
+    viewMenu: "4-Language Menu",
+    qrStand: "Get Table QR",
     featuredMenu: "Featured Menu & Prices",
     viewAllMenu: "View Full Menu",
-    mapDirections: "Location & Directions (Satellite / Street View)"
+    mapDirections: "Location & Directions"
   },
   ja: {
     back: "スポット一覧へ戻る",
@@ -103,11 +103,11 @@ const UI_TEXT: Record<Lang, any> = {
     submitting: "送信中...",
     success: "口コミを投稿しました！",
     noReviews: "まだ口コミがありません。最初の投稿者になりましょう！",
-    viewMenu: "📱 4言語デジタルメニュー",
-    qrStand: "🖨️ テーブルQRコード",
+    viewMenu: "4言語メニュー",
+    qrStand: "テーブルQR",
     featuredMenu: "おすすめメニュー＆料金",
     viewAllMenu: "全メニューを見る",
-    mapDirections: "場所・ルート案内（航空写真・地図）"
+    mapDirections: "アクセス・ルート案内"
   }
 };
 

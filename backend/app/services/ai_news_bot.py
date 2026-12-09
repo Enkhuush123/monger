@@ -285,22 +285,20 @@ def generate_mongolian_summary(
     source_name: str,
     article_link: str = "",
 ) -> str:
-    """Мэдээний агуулгыг цэгцтэй, ойлгомжтой монгол хэлээр бүрдүүлэх"""
+    """Мэдээний агуулгыг цэгцтэй, сэтгүүл зүйн найруулгатай монгол хэлээр бүрдүүлэх"""
+    clean_title = title_mn.strip()
     lead_paragraph = (
         snippet_mn
-        if snippet_mn and _normalize_title(snippet_mn) != _normalize_title(title_mn)
-        else f"{source_name} эх сурвалжийн мэдээлснээр {topic.lower()} салбарт гарсан \"{title_mn}\" үйл явдал олон улс болон дотоодын уншигчдын анхаарлыг татаж байна."
+        if snippet_mn and _normalize_title(snippet_mn) != _normalize_title(clean_title)
+        else f"{source_name}-ийн мэдээлснээр, {clean_title.rstrip('.')}."
     )
     parts = [
-        f"Эх сурвалж: {source_name} ({topic} мэдээ)",
-        "",
         lead_paragraph,
         "",
-        f"Сүүлийн үеийн {topic.lower()} чиглэлийн энэхүү үйл явдлыг Monger AI систем шинэ мэдээллийн урсгалаас 3 хоног тутам зурагтайгаар шинэчлэн хүргэж байна.",
+        f"Эх сурвалж: {source_name}",
     ]
     if article_link and "news.google.com" not in article_link:
-        parts.append("")
-        parts.append(f"Дэлгэрэнгүй эх сурвалж: {article_link}")
+        parts.append(f"Дэлгэрэнгүй: {article_link}")
     return "\n".join(parts)
 
 
@@ -416,7 +414,9 @@ def publish_auto_news(
         topics = ["mongolia", "tech", "economy", "world"]
 
     ai_author = get_or_create_ai_author(db)
-    existing_norm_titles = {_normalize_title(a.title) for a in db.query(Article).all() if a.title}
+    existing_articles = db.query(Article).all()
+    existing_norm_titles = {_normalize_title(a.title) for a in existing_articles if a.title}
+    existing_norm_prefixes = {_normalize_title(a.title)[:35] for a in existing_articles if a.title}
     published_count = 0
     published_articles = []
 
@@ -429,7 +429,8 @@ def publish_auto_news(
         for item in items:
             title = item["title_mn"]
             norm_title = _normalize_title(title)
-            if not norm_title or norm_title in existing_norm_titles:
+            norm_prefix = norm_title[:35]
+            if not norm_title or norm_title in existing_norm_titles or (len(norm_prefix) >= 20 and norm_prefix in existing_norm_prefixes):
                 continue
 
             content = generate_mongolian_summary(
@@ -450,6 +451,8 @@ def publish_auto_news(
             )
             db.add(article)
             existing_norm_titles.add(norm_title)
+            if len(norm_prefix) >= 20:
+                existing_norm_prefixes.add(norm_prefix)
             published_count += 1
             published_articles.append({
                 "title": title,
@@ -515,7 +518,10 @@ def cleanup_stale_or_untranslated_ai_articles(db: Session) -> int:
     for art in ai_articles:
         norm = _normalize_title(art.title)
         is_untranslated = not _has_cyrillic(art.title)
-        is_legacy_template = "Дэлхийн тэргүүлэгч мэдээллийн эх сурвалж" in (art.content or "")
+        is_legacy_template = (
+            "Дэлхийн тэргүүлэгч мэдээллийн эх сурвалж" in (art.content or "")
+            or "Monger AI систем" in (art.content or "")
+        )
         is_duplicate = not norm or norm in seen_titles
 
         if is_untranslated or is_legacy_template or is_duplicate:

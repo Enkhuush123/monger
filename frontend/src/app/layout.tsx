@@ -14,8 +14,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Monger | Монголын Шинэ Үеийн Портал & Хайлтын Систем",
-  description: "Хайлт, шуурхай мэдээ, чөлөөт блог, шилдэг газруудын нэгдсэн экосистем.",
+  title: "Monger | Монголын Нэгдсэн Портал & Хайлт",
+  description: "Монголын шинэ мэдээ, чөлөөт блог, шилдэг газруудын үнэлгээ нэг дор.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

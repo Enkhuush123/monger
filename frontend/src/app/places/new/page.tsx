@@ -259,7 +259,7 @@ export default function NewPlacePage() {
                 <ImageUpload
                   initialUrl={imageUrl}
                   onUploadSuccess={(url) => setImageUrl(url)}
-                  label="Газрын ковер зураг (Утас эсвэл Компьютерээс шууд сонгох)"
+                  label="Газрын нүүр зураг"
                 />
               </div>
 

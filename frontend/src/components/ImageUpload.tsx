@@ -10,7 +10,7 @@ interface ImageUploadProps {
   label?: string;
 }
 
-export default function ImageUpload({ initialUrl = "", onUploadSuccess, label = "Зураг оруулах (Утас эсвэл Компьютерээс)" }: ImageUploadProps) {
+export default function ImageUpload({ initialUrl = "", onUploadSuccess, label = "Зураг оруулах" }: ImageUploadProps) {
   const [previewUrl, setPreviewUrl] = useState(initialUrl);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");

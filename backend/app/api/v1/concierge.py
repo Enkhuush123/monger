@@ -35,8 +35,8 @@ TIME_SLOTS = [
 
 TITLES = {
     "all": {
-        "mn": "Улаанбаатарын Шилдэг Маршрут (SmartPlace Онцлох)",
-        "ko": "울란바토르 핵심 명소 & 맛집 맞춤 코스 (Monger AI)",
+        "mn": "Улаанбаатараар аялах шилдэг маршрут",
+        "ko": "울란바토르 핵심 명소 · 맛집 코스",
         "en": "Ultimate Ulaanbaatar City Highlights Itinerary",
         "ja": "ウランバートル王道ハイライトコース",
     },
@@ -68,7 +68,7 @@ TITLES = {
 
 TIPS = {
     "mn": [
-        "Баталгаажсан (SmartPlace) газрууд руу QR цэсээр орж үнэ ханшийг урьдчилан хараарай.",
+        "Газруудын цахим цэс рүү орж үнэ, хоолны мэдээллийг урьдчилан хараарай.",
         "Оройн 17:00–19:00 цагийн хооронд хотын төвийн түгжрэл их тул алхах маршрут тохиромжтой.",
     ],
     "ko": [
@@ -165,7 +165,7 @@ def generate_concierge_plan(req: ConciergeRequest, db: Session = Depends(get_db)
 
     estimated_budget_mnt = days * 145000
     summaries = {
-        "mn": f"{days} өдрийн хугацаанд Улаанбаатарын шилдэг {len(stops)} газраар аялах ухаалаг маршрут.",
+        "mn": f"{days} өдрийн хугацаанд Улаанбаатарын онцлох {len(stops)} газраар аялах маршрут.",
         "ko": f"{days}일 동안 울란바토르 최고의 명소·카페·맛집 {len(stops)}곳을 효율적으로 둘러보는 코스입니다.",
         "en": f"Curated {days}-day Ulaanbaatar route covering {len(stops)} top verified venues.",
         "ja": f"{days}日間でウランバートル厳選{len(stops)}スポットを巡るスマートプラン。",
