@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import "leaflet/dist/leaflet.css";
-import { Star, MapPin, ShieldCheck, ArrowUpRight, Utensils, X } from "lucide-react";
+import { Star, MapPin, ShieldCheck, ArrowUpRight, Utensils, X, Moon, Sun } from "lucide-react";
 
 interface PlacesMapProps {
   places: any[];
@@ -15,6 +15,7 @@ export default function PlacesMap({ places, lang }: PlacesMapProps) {
   const mapInstanceRef = useRef<any>(null);
   const markersLayerRef = useRef<any>(null);
   const [selectedPlace, setSelectedPlace] = useState<any>(places?.[0] || null);
+  const [mapStyle, setMapStyle] = useState<"dark" | "light">("dark");
 
   useEffect(() => {
     if (places && places.length > 0 && !selectedPlace) {
@@ -37,9 +38,8 @@ export default function PlacesMap({ places, lang }: PlacesMapProps) {
           zoomControl: true,
         });
 
-        L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-          attribution: "&copy; OpenStreetMap &copy; CARTO",
-          subdomains: "abcd",
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: "&copy; OpenStreetMap contributors",
           maxZoom: 19,
         }).addTo(map);
 
@@ -145,24 +145,67 @@ export default function PlacesMap({ places, lang }: PlacesMapProps) {
     : "";
 
   return (
-    <div className="relative w-full h-[540px] sm:h-[620px] rounded-3xl overflow-hidden border border-zinc-800 shadow-2xl bg-zinc-950">
+    <div
+      className={`relative w-full h-[560px] sm:h-[640px] rounded-3xl overflow-hidden border border-zinc-800 shadow-2xl bg-zinc-950 ${
+        mapStyle === "dark" ? "monger-dark-map" : ""
+      }`}
+    >
+      <style>{`
+        .monger-dark-map .leaflet-tile-pane {
+          filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) saturate(85%);
+        }
+        .monger-dark-map .leaflet-control-zoom a {
+          background-color: #090d0b !important;
+          color: #03C75A !important;
+          border-color: #27272a !important;
+        }
+        .monger-dark-map .leaflet-control-zoom a:hover {
+          background-color: #18181b !important;
+        }
+        .monger-dark-map .leaflet-control-attribution {
+          background: rgba(9, 13, 11, 0.75) !important;
+          color: #71717a !important;
+          font-size: 10px;
+        }
+        .monger-dark-map .leaflet-control-attribution a {
+          color: #a1a1aa !important;
+        }
+      `}</style>
       <div ref={mapContainerRef} className="w-full h-full z-10" />
 
-      {/* Top Legend Pill */}
-      <div className="absolute top-4 right-4 z-20 bg-zinc-950/90 backdrop-blur-xl border border-zinc-800 px-3.5 py-2 rounded-full flex items-center gap-3 text-[11px] font-bold text-zinc-300 shadow-xl">
-        <span className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#03C75A] inline-block" />
-          SmartPlace ({places.filter((p) => p.is_verified || p.is_featured).length})
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block" />
-          Бусад
-        </span>
+      {/* Top Legend & Theme Toggle Pill */}
+      <div className="absolute top-4 right-4 z-20 flex flex-wrap items-center gap-2">
+        <div className="bg-zinc-950/90 backdrop-blur-xl border border-zinc-800 px-3.5 py-2 rounded-full flex items-center gap-3 text-[11px] font-bold text-zinc-300 shadow-xl">
+          <span className="flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#03C75A] inline-block" />
+            SmartPlace ({places.filter((p) => p.is_verified || p.is_featured).length})
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block" />
+            Бусад
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setMapStyle((prev) => (prev === "dark" ? "light" : "dark"))}
+          className="bg-zinc-950/90 hover:bg-zinc-900 backdrop-blur-xl border border-zinc-800 px-3.5 py-2 rounded-full flex items-center gap-1.5 text-[11px] font-bold text-zinc-200 shadow-xl transition"
+        >
+          {mapStyle === "dark" ? (
+            <>
+              <Moon size={13} className="text-[#03C75A]" /> Харанхуй
+            </>
+          ) : (
+            <>
+              <Sun size={13} className="text-amber-400" /> Энгийн
+            </>
+          )}
+        </button>
       </div>
 
       {/* Floating Glass Preview Card */}
       {selectedPlace && (
-        <div className="absolute bottom-4 left-4 right-4 sm:left-6 sm:right-auto sm:w-[420px] z-20 bg-zinc-950/92 backdrop-blur-2xl border border-zinc-700/80 rounded-3xl p-4 shadow-[0_20px_50px_rgba(0,0,0,0.8)]">
+        <div className="absolute bottom-4 left-4 right-4 sm:right-auto sm:w-[420px] max-w-[calc(100%-2rem)] z-20 bg-zinc-950/92 backdrop-blur-2xl border border-zinc-700/80 rounded-3xl p-4 shadow-[0_20px_50px_rgba(0,0,0,0.8)]">
           <button
             onClick={() => setSelectedPlace(null)}
             className="absolute top-3 right-3 p-1.5 rounded-full bg-zinc-800/80 text-zinc-400 hover:text-white transition"
