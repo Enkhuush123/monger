@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Header from '@/components/Header';
 import Hero3D from '@/components/Hero3D';
 import TrendingWidget from '@/components/TrendingWidget';
+import WeatherWidget from '@/components/WeatherWidget';
 import AdSlotCard from '@/components/AdSlotCard';
 import { getApiUrl } from '@/lib/api';
 import { DEFAULT_ARTICLES, DEFAULT_PLACES, DEFAULT_BLOGS, DEFAULT_PRIMARY_AD } from '@/lib/fallbackData';
@@ -162,25 +163,37 @@ export default async function Home(props: { searchParams: Promise<{ q?: string }
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {articles.map((article: any) => (
                   <Link key={article.id} href={`/article/${article.id}`} className="group block h-full">
-                    <article className="bg-zinc-900/60 backdrop-blur-xl h-full p-6 rounded-3xl border border-zinc-800/80 hover:border-[#03C75A]/50 transition-all duration-300 flex flex-col justify-between hover:-translate-y-1 shadow-[0_8px_30px_rgb(0,0,0,0.3)] hover:shadow-[0_15px_40px_rgba(3,199,90,0.1)]">
+                    <article className="bg-zinc-900/60 backdrop-blur-xl h-full rounded-3xl border border-zinc-800/80 hover:border-[#03C75A]/50 transition-all duration-300 flex flex-col justify-between hover:-translate-y-1 shadow-[0_8px_30px_rgb(0,0,0,0.3)] hover:shadow-[0_15px_40px_rgba(3,199,90,0.1)] overflow-hidden">
                       <div>
-                        <div className="flex items-center justify-between mb-3.5">
-                          <span className="text-[10px] font-black text-[#03C75A] uppercase tracking-wider bg-[#03C75A]/10 border border-[#03C75A]/20 px-2.5 py-0.5 rounded-md">
-                            {article.category?.name || "Мэдээ"}
-                          </span>
-                          <span className="text-zinc-500 group-hover:text-[#03C75A] transition">
-                            <ArrowUpRight size={16} />
-                          </span>
+                        {article.image_url && (
+                          <div className="relative h-40 w-full bg-zinc-800 overflow-hidden">
+                            <img
+                              src={article.image_url}
+                              alt={article.title}
+                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/75 via-transparent to-transparent" />
+                          </div>
+                        )}
+                        <div className="p-6 pb-2">
+                          <div className="flex items-center justify-between mb-3">
+                            <span className="text-[10px] font-black text-[#03C75A] uppercase tracking-wider bg-[#03C75A]/10 border border-[#03C75A]/20 px-2.5 py-0.5 rounded-md">
+                              {article.category?.name || "Мэдээ"}
+                            </span>
+                            <span className="text-zinc-500 group-hover:text-[#03C75A] transition">
+                              <ArrowUpRight size={16} />
+                            </span>
+                          </div>
+                          <h3 className="text-lg font-black text-white mb-2 group-hover:text-[#03C75A] transition-colors line-clamp-2 leading-snug">
+                            {article.title}
+                          </h3>
+                          <p className="text-zinc-400 text-xs line-clamp-2 leading-relaxed mb-4 font-normal">
+                            {article.content}
+                          </p>
                         </div>
-                        <h3 className="text-lg font-black text-white mb-2 group-hover:text-[#03C75A] transition-colors line-clamp-2 leading-snug">
-                          {article.title}
-                        </h3>
-                        <p className="text-zinc-400 text-xs line-clamp-3 leading-relaxed mb-6 font-normal">
-                          {article.content}
-                        </p>
                       </div>
 
-                      <div className="flex items-center justify-between text-xs text-zinc-500 pt-4 border-t border-zinc-800/60">
+                      <div className="flex items-center justify-between text-xs text-zinc-500 px-6 py-4 border-t border-zinc-800/60">
                         <div className="flex items-center gap-4">
                           <span className="flex items-center gap-1.5"><Eye size={13} /> {article.views}</span>
                           <span className="flex items-center gap-1.5"><Clock size={13} /> {new Date(article.created_at).toLocaleDateString()}</span>
@@ -385,22 +398,8 @@ export default async function Home(props: { searchParams: Promise<{ q?: string }
             </Link>
           </div>
 
-          {/* Weather Station Widget */}
-          <div className="bg-zinc-900/70 backdrop-blur-xl p-6 rounded-3xl border border-zinc-800/80 shadow-xl relative overflow-hidden">
-            <div className="absolute -right-3 -top-3 text-emerald-500/10 pointer-events-none">
-              <CloudSun size={110} />
-            </div>
-            <div className="flex items-center justify-between mb-4 relative z-10">
-              <h3 className="font-extrabold text-white text-sm flex items-center gap-2">
-                Улаанбаатар
-              </h3>
-              <span className="text-[10px] font-mono text-zinc-500">Цаг агаар</span>
-            </div>
-            <div className="relative z-10">
-              <p className="text-5xl font-black text-white tracking-tighter mb-2">+15°</p>
-              <p className="text-emerald-400 font-medium text-xs">Цэлмэг, салхи багатай</p>
-            </div>
-          </div>
+          {/* Live Mongolia Weather Widget */}
+          <WeatherWidget />
 
         </div>
       </main>
