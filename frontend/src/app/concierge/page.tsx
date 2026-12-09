@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import Header from "@/components/Header";
 import { getApiUrl } from "@/lib/api";
+import { matchesMnQuery } from "@/lib/mnSearch";
 import { useLanguage } from "@/context/LanguageContext";
 import { DEFAULT_PLACES } from "@/lib/fallbackData";
 import {
@@ -77,12 +78,11 @@ function buildFallbackPlan(lang: Lang, days: number, style: string, query: strin
   pool = [...preferred, ...rest];
 
   if (query.trim()) {
-    const ql = query.toLowerCase();
-    const matched = pool.filter(
-      (p) =>
-        p.name.toLowerCase().includes(ql) ||
-        p.name_en.toLowerCase().includes(ql) ||
-        p.description.toLowerCase().includes(ql)
+    const matched = pool.filter((p) =>
+      matchesMnQuery(
+        [p.name, p.name_en, p.description, p.description_en, p.category, p.address],
+        query
+      )
     );
     if (matched.length > 0) {
       pool = [...matched, ...pool.filter((p) => !matched.includes(p))];

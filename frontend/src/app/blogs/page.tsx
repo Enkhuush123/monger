@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Header from "@/components/Header";
 import { getApiUrl } from "@/lib/api";
+import { matchesMnQuery } from "@/lib/mnSearch";
 import { DEFAULT_BLOGS } from "@/lib/fallbackData";
 import { useLanguage } from "@/context/LanguageContext";
 import { localizeCategory } from "@/lib/i18n";
@@ -29,10 +30,10 @@ export default function BlogsDirectoryPage() {
   const { lang, t } = useLanguage();
   const bT = t.blogs;
 
-  const [posts, setPosts] = useState<any[]>(DEFAULT_BLOGS);
+  const [posts, setPosts] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTopic, setSelectedTopic] = useState("Бүгд");
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [activePost, setActivePost] = useState<any>(null);
   const [likedIds, setLikedIds] = useState<Record<number, boolean>>({});
   const [copiedShare, setCopiedShare] = useState(false);
@@ -44,10 +45,15 @@ export default function BlogsDirectoryPage() {
   useEffect(() => {
     setLoading(true);
     fetch(getApiUrl("/api/v1/blogs/all/posts"))
-      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed");
+        return res.json();
+      })
       .then((data) => {
-        if (Array.isArray(data) && data.length > 0) {
+        if (Array.isArray(data)) {
           setPosts(data);
+        } else {
+          setPosts(DEFAULT_BLOGS);
         }
         setLoading(false);
       })
@@ -104,14 +110,11 @@ export default function BlogsDirectoryPage() {
     if (!topicMatch) return false;
 
     if (!searchQuery.trim()) return true;
-    const ql = searchQuery.toLowerCase();
-    const uname = (p.username || p.blog?.user?.username || "").toLowerCase();
-    const btitle = (p.blog_title || p.blog?.title || "").toLowerCase();
-    return (
-      (p.title || "").toLowerCase().includes(ql) ||
-      (p.content || "").toLowerCase().includes(ql) ||
-      uname.includes(ql) ||
-      btitle.includes(ql)
+    const uname = p.username || p.blog?.user?.username || "";
+    const btitle = p.blog_title || p.blog?.title || "";
+    return matchesMnQuery(
+      [p.title, p.content, uname, btitle, p.topic],
+      searchQuery
     );
   });
 

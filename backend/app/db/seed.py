@@ -53,7 +53,7 @@ def seed():
             image_url="/places/blue-sky.jpg",
             category_id=tech.id,
             author_id=journalist.id,
-            views=1420
+            views=0
         )
         a2 = Article(
             title="Монголбанкны бодлогын хүү болон эдийн засгийн төлөв байдал",
@@ -61,7 +61,7 @@ def seed():
             image_url="/places/shangri-la.jpg",
             category_id=economy.id,
             author_id=journalist.id,
-            views=890
+            views=0
         )
         db.add_all([a1, a2])
 
@@ -79,7 +79,7 @@ def seed():
             title="Яагаад Монголд Naver шиг портал систем дутагдаж байгаа вэ?",
             content="Фэйсбүүк группүүдээс хуучин нийтлэл хайж олоход туйлын хүндрэлтэй. Бидэнд бие даасан, блогчид нь өөрсдөө орлого олдог нэгдсэн систем хэрэгтэй байсан юм...",
             blog_id=blog.id,
-            views=530
+            views=0
         )
         db.add(p1)
 

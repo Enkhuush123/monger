@@ -6,6 +6,7 @@ import Header from "@/components/Header";
 import AdSlotCard from "@/components/AdSlotCard";
 import WeatherWidget from "@/components/WeatherWidget";
 import { getApiUrl } from "@/lib/api";
+import { matchesMnQuery } from "@/lib/mnSearch";
 import { useLanguage } from "@/context/LanguageContext";
 import { localizeCategory } from "@/lib/i18n";
 import {
@@ -61,21 +62,27 @@ export default function NewsCatalogClient({
   const [translatedExcerpts, setTranslatedExcerpts] = useState<Record<number, string>>({});
 
   useEffect(() => {
-    if (!isFallback) return;
     let cancelled = false;
-    fetch(getApiUrl("/api/v1/articles?limit=30"))
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!cancelled && Array.isArray(data) && data.length > 0) {
-          setArticles(data);
-        }
-      })
-      .catch(() => {});
+    const refreshLiveArticles = () => {
+      if (searchQuery.trim()) return;
+      fetch(getApiUrl("/api/v1/articles?limit=30"))
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!cancelled && Array.isArray(data) && data.length > 0) {
+            setArticles(data);
+          }
+        })
+        .catch(() => {});
+    };
+
+    refreshLiveArticles();
+    window.addEventListener("focus", refreshLiveArticles);
 
     return () => {
       cancelled = true;
+      window.removeEventListener("focus", refreshLiveArticles);
     };
-  }, [isFallback]);
+  }, [isFallback, searchQuery]);
 
   useEffect(() => {
     if (lang === "mn" || !articles || articles.length === 0) return;
@@ -144,24 +151,18 @@ export default function NewsCatalogClient({
         if (Array.isArray(data)) {
           setArticles(data);
         } else {
-          const ql = qTrim.toLowerCase();
           setArticles(
-            initialArticles.filter(
-              (a) =>
-                (a.title || "").toLowerCase().includes(ql) ||
-                (a.content || "").toLowerCase().includes(ql)
+            initialArticles.filter((a) =>
+              matchesMnQuery([a.title, a.content, a.category?.name], qTrim)
             )
           );
         }
         setLoading(false);
       })
       .catch(() => {
-        const ql = qTrim.toLowerCase();
         setArticles(
-          initialArticles.filter(
-            (a) =>
-              (a.title || "").toLowerCase().includes(ql) ||
-              (a.content || "").toLowerCase().includes(ql)
+          initialArticles.filter((a) =>
+            matchesMnQuery([a.title, a.content, a.category?.name], qTrim)
           )
         );
         setLoading(false);

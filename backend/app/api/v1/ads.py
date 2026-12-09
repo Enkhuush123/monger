@@ -6,6 +6,7 @@ from sqlalchemy import func
 
 from app.db.database import get_db
 from app.db.models import AdCampaign, User
+from app.core.mn_search import matches_mn_query
 from app.schemas.schemas import AdCampaignCreate, AdCampaignResponse
 
 router = APIRouter()
@@ -113,13 +114,15 @@ def get_active_ads(
     if ad_type:
         query = query.filter(AdCampaign.ad_type == ad_type)
 
-    if keyword:
-        query = query.filter(
-            (AdCampaign.target_keyword == keyword.lower()) | 
-            (AdCampaign.title.ilike(f"%{keyword}%"))
-        )
+    ads = query.order_by(func.random()).all()
 
-    ads = query.order_by(func.random()).limit(5).all()
+    if keyword and keyword.strip():
+        ads = [
+            ad for ad in ads
+            if matches_mn_query([ad.target_keyword, ad.title, ad.description], keyword)
+        ]
+
+    ads = ads[:5]
 
     # Үзэлтийг (impression) тоолох
     for ad in ads:

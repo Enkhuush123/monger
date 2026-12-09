@@ -1,5 +1,6 @@
 import HomeClient from "@/components/HomeClient";
 import { getApiUrl } from "@/lib/api";
+import { matchesMnQuery } from "@/lib/mnSearch";
 import {
   DEFAULT_ARTICLES,
   DEFAULT_PLACES,
@@ -30,10 +31,8 @@ export default async function Home(props: { searchParams: Promise<{ q?: string }
   if (!articles || articles.length === 0) {
     articlesFallback = true;
     articles = q
-      ? DEFAULT_ARTICLES.filter(
-          (a) =>
-            a.title.toLowerCase().includes(q.toLowerCase()) ||
-            a.content.toLowerCase().includes(q.toLowerCase())
+      ? DEFAULT_ARTICLES.filter((a) =>
+          matchesMnQuery([a.title, a.content, a.category?.name], q)
         )
       : DEFAULT_ARTICLES.slice(0, 6);
   }

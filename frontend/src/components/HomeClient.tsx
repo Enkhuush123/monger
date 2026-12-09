@@ -56,22 +56,30 @@ export default function HomeClient({
   }, [initialArticles]);
 
   useEffect(() => {
-    if (!isFallback && q) return;
     let cancelled = false;
-    const endpoint = q
-      ? `/api/v1/articles/search?q=${encodeURIComponent(q)}`
-      : `/api/v1/articles?limit=6`;
+    const refreshHomeArticles = () => {
+      if (!isFallback && q) return;
+      const endpoint = q
+        ? `/api/v1/articles/search?q=${encodeURIComponent(q)}`
+        : `/api/v1/articles?limit=6`;
 
-    fetch(getApiUrl(endpoint))
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (cancelled || !Array.isArray(data) || data.length === 0) return;
-        setArticles(q ? data : data.slice(0, 6));
-      })
-      .catch(() => {});
+      fetch(getApiUrl(endpoint))
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (cancelled || !Array.isArray(data) || data.length === 0) return;
+          setArticles(q ? data : data.slice(0, 6));
+        })
+        .catch(() => {});
+    };
+
+    refreshHomeArticles();
+    if (!q) {
+      window.addEventListener("focus", refreshHomeArticles);
+    }
 
     return () => {
       cancelled = true;
+      window.removeEventListener("focus", refreshHomeArticles);
     };
   }, [isFallback, q]);
 

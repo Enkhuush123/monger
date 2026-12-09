@@ -5,6 +5,7 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import PlacesMap from "@/components/PlacesMap";
 import { getApiUrl } from "@/lib/api";
+import { matchesMnQuery } from "@/lib/mnSearch";
 import { useLanguage } from "@/context/LanguageContext";
 import { DEFAULT_PLACES } from "@/lib/fallbackData";
 import { 
@@ -202,18 +203,19 @@ export default function PlacesPage() {
   const t = UI_TEXT[lang];
 
   const fetchPlaces = (category: string, query: string) => {
-    let path = `/api/v1/places/?`;
+    let path = `/api/v1/places?`;
     if (category && category !== "all") path += `category=${category}&`;
     if (query) path += `q=${encodeURIComponent(query)}&`;
 
     const getFallback = () => {
-      return DEFAULT_PLACES.filter(p => {
+      return DEFAULT_PLACES.filter((p) => {
         const matchCat = category === "all" || p.category === category;
-        const qLower = (query || "").toLowerCase();
-        const matchQuery = !query || 
-          p.name.toLowerCase().includes(qLower) || 
-          p.name_en.toLowerCase().includes(qLower) ||
-          p.description.toLowerCase().includes(qLower);
+        const matchQuery =
+          !query ||
+          matchesMnQuery(
+            [p.name, p.name_en, p.description, p.description_en, p.address, p.category],
+            query
+          );
         return matchCat && matchQuery;
       });
     };

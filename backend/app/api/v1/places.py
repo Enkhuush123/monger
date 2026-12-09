@@ -5,6 +5,7 @@ from sqlalchemy import func, or_
 
 from app.db.database import get_db
 from app.db.models import Place, PlaceReview, PlaceMenuItem
+from app.core.mn_search import score_mn_query
 from app.schemas.schemas import (
     PlaceCreate,
     PlaceResponse,
@@ -34,25 +35,29 @@ def get_places(
     if category and category != "all":
         query = query.filter(Place.category == category)
 
-    if q:
-        search_filter = or_(
-            Place.name.ilike(f"%{q}%"),
-            Place.name_en.ilike(f"%{q}%"),
-            Place.description.ilike(f"%{q}%"),
-            Place.address.ilike(f"%{q}%")
-        )
-        query = query.filter(search_filter)
-
     if featured_only:
         query = query.filter(Place.is_featured == True)
 
-    places = query.order_by(
+    ordered = query.order_by(
         Place.is_featured.desc(),
         Place.rating.desc(),
         Place.review_count.desc()
-    ).offset(skip).limit(limit).all()
+    ).all()
 
-    return places
+    if q and q.strip():
+        scored = []
+        for idx, p in enumerate(ordered):
+            s = score_mn_query(
+                [p.name, p.name_en, p.category],
+                [p.description, p.description_en, p.address],
+                q,
+            )
+            if s > 0:
+                scored.append((s, -idx, p))
+        scored.sort(key=lambda tup: (tup[0], tup[1]), reverse=True)
+        return [tup[2] for tup in scored][skip : skip + limit]
+
+    return ordered[skip : skip + limit]
 
 
 @router.get("/{place_id}", response_model=PlaceResponse)

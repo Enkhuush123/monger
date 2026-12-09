@@ -1,9 +1,10 @@
-from typing import List
+from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
 from app.db.models import Blog, BlogPost, User
+from app.core.mn_search import matches_mn_query
 from app.schemas.schemas import BlogResponse, BlogCreate, BlogPostResponse, BlogPostCreate
 from app.api.v1.users import get_current_user
 
@@ -49,7 +50,12 @@ def update_blog(
     return existing_blog
 
 @router.get("/all/posts")
-def get_all_blog_posts(skip: int = 0, limit: int = 10, db: Session = Depends(get_db)):
+def get_all_blog_posts(
+    skip: int = 0,
+    limit: int = 10,
+    q: Optional[str] = None,
+    db: Session = Depends(get_db),
+):
     """
     Нүүр хуудсанд зориулж бүх блог нийтлэлүүдийг (эзэмшигчийн мэдээлэлтэй) авах
     """
@@ -57,10 +63,15 @@ def get_all_blog_posts(skip: int = 0, limit: int = 10, db: Session = Depends(get
         .join(Blog, BlogPost.blog_id == Blog.id)\
         .join(User, Blog.user_id == User.id)\
         .order_by(BlogPost.created_at.desc())\
-        .offset(skip).limit(limit).all()
+        .all()
         
     result = []
     for post, blog, user in posts:
+        if q and q.strip() and not matches_mn_query(
+            [post.title, post.content, blog.title, blog.description, user.username],
+            q,
+        ):
+            continue
         result.append({
             "id": post.id,
             "title": post.title,
@@ -73,7 +84,7 @@ def get_all_blog_posts(skip: int = 0, limit: int = 10, db: Session = Depends(get
             "blog_description": blog.description or "",
             "username": user.username
         })
-    return result
+    return result[skip : skip + limit]
 
 @router.post("/posts", response_model=BlogPostResponse)
 @router.post("/posts/", response_model=BlogPostResponse)

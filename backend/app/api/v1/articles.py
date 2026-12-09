@@ -5,7 +5,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db, SessionLocal
-from app.db.models import Article, User
+from app.db.models import Article, User, SearchTrend, BlogPost
+from app.core.mn_search import score_mn_query
 from app.schemas.schemas import ArticleResponse, ArticleCreate
 from app.api.v1.users import get_current_user
 
@@ -112,15 +113,12 @@ def create_article(
     db.refresh(db_article)
     return db_article
 
-from app.db.models import Article, User, SearchTrend
-
 @router.get("/search", response_model=List[ArticleResponse])
 def search_articles(q: str, skip: int = 0, limit: int = 10, db: Session = Depends(get_db)):
     """
-    Мэдээ хайх болон Тренд тоолох
+    Мэдээ хайх болон Тренд тоолох (Кирилл + Латин)
     """
     if q.strip():
-        # Record the search trend
         keyword = q.strip().lower()
         trend = db.query(SearchTrend).filter(SearchTrend.keyword == keyword).first()
         if trend:
@@ -130,11 +128,27 @@ def search_articles(q: str, skip: int = 0, limit: int = 10, db: Session = Depend
             db.add(trend)
         db.commit()
 
-    search_term = f"%{q}%"
-    articles = db.query(Article).filter(
-        (Article.title.ilike(search_term)) | (Article.content.ilike(search_term))
-    ).offset(skip).limit(limit).all()
-    return articles
+    candidates = (
+        db.query(Article)
+        .order_by(Article.created_at.desc(), Article.id.desc())
+        .all()
+    )
+    if not q.strip():
+        return candidates[skip : skip + limit]
+
+    scored = []
+    for a in candidates:
+        s = score_mn_query(
+            [a.title, a.category.name if a.category else ""],
+            [a.content, a.author.username if a.author else ""],
+            q,
+        )
+        if s > 0:
+            scored.append((s, a.id, a))
+
+    scored.sort(key=lambda tup: (tup[0], tup[1]), reverse=True)
+    matched = [tup[2] for tup in scored]
+    return matched[skip : skip + limit]
 
 @router.get("/trending")
 def get_trending_searches(db: Session = Depends(get_db)):
@@ -144,6 +158,20 @@ def get_trending_searches(db: Session = Depends(get_db)):
     trends = db.query(SearchTrend).order_by(SearchTrend.search_count.desc()).limit(10).all()
     return trends
 
+@router.post("/reset-mock-views")
+def reset_mock_views(db: Session = Depends(get_db)):
+    """
+    Хуучин mock үзэлтийн тоонуудыг тэглэж бодит тоолуурыг цэврээр эхлүүлэх
+    """
+    art_count = db.query(Article).update({Article.views: 0}, synchronize_session=False)
+    bp_count = (
+        db.query(BlogPost)
+        .filter(BlogPost.views >= 500)
+        .update({BlogPost.views: 0}, synchronize_session=False)
+    )
+    db.commit()
+    return {"success": True, "articles_reset": art_count, "legacy_blog_posts_reset": bp_count}
+
 @router.get("/{article_id}", response_model=ArticleResponse)
 def get_article(article_id: int, db: Session = Depends(get_db)):
     """
@@ -152,10 +180,17 @@ def get_article(article_id: int, db: Session = Depends(get_db)):
     article = db.query(Article).filter(Article.id == article_id).first()
     if not article:
         raise HTTPException(status_code=404, detail="Мэдээ олдсонгүй")
-    
-    # Хандалтын тоог (views) 1-ээр нэмэгдүүлэх
-    article.views += 1
+    return article
+
+@router.post("/{article_id}/view")
+def track_article_view(article_id: int, db: Session = Depends(get_db)):
+    """
+    Мэдээний бодит үзэлтийг (real-time view) бүртгэх
+    """
+    article = db.query(Article).filter(Article.id == article_id).first()
+    if not article:
+        raise HTTPException(status_code=404, detail="Мэдээ олдсонгүй")
+    article.views = (article.views or 0) + 1
     db.commit()
     db.refresh(article)
-    
-    return article
+    return {"id": article.id, "views": article.views}

@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.db.database import get_db
 from app.db.models import Place
+from app.core.mn_search import matches_mn_query
 
 router = APIRouter()
 
@@ -120,13 +121,12 @@ def generate_concierge_plan(req: ConciergeRequest, db: Session = Depends(get_db)
     ordered_pool = preferred + fallback_rest
 
     if req.query.strip():
-        q_lower = req.query.strip().lower()
         boosted = [
             p for p in ordered_pool
-            if q_lower in (p.name or "").lower()
-            or q_lower in (p.name_en or "").lower()
-            or q_lower in (p.description or "").lower()
-            or q_lower in (p.category or "").lower()
+            if matches_mn_query(
+                [p.name, p.name_en, p.description, p.description_en, p.category, p.address],
+                req.query,
+            )
         ]
         if boosted:
             rest = [p for p in ordered_pool if p not in boosted]

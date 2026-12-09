@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Header from "@/components/Header";
 import { getApiUrl } from "@/lib/api";
@@ -26,15 +26,18 @@ export default function ArticleDetailClient({
 
   const [currentArticle, setCurrentArticle] = useState<any>(article);
   const [currentRelated, setCurrentRelated] = useState<any[]>(relatedArticles);
+  const [hasLiveArticle, setHasLiveArticle] = useState<boolean>(!isFallback);
   const [displayTitle, setDisplayTitle] = useState(article.title);
   const [displayContent, setDisplayContent] = useState(article.content);
   const [translating, setTranslating] = useState(false);
   const [isTranslated, setIsTranslated] = useState(false);
+  const trackedIdRef = useRef<number | null>(null);
 
   useEffect(() => {
     setCurrentArticle(article);
     setCurrentRelated(relatedArticles);
-  }, [article, relatedArticles]);
+    setHasLiveArticle(!isFallback);
+  }, [article, relatedArticles, isFallback]);
 
   useEffect(() => {
     if (!isFallback || !articleId) return;
@@ -48,6 +51,7 @@ export default function ArticleDetailClient({
         if (cancelled) return;
         if (artData && artData.id) {
           setCurrentArticle(artData);
+          setHasLiveArticle(true);
           if (lang === "mn") {
             setDisplayTitle(artData.title);
             setDisplayContent(artData.content);
@@ -66,6 +70,23 @@ export default function ArticleDetailClient({
       cancelled = true;
     };
   }, [isFallback, articleId, lang]);
+
+  useEffect(() => {
+    const idNum = Number(currentArticle?.id);
+    if (!hasLiveArticle || !idNum || trackedIdRef.current === idNum) return;
+    trackedIdRef.current = idNum;
+
+    fetch(getApiUrl(`/api/v1/articles/${idNum}/view`), { method: "POST" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (typeof data?.views === "number") {
+          setCurrentArticle((prev: any) =>
+            prev && Number(prev.id) === idNum ? { ...prev, views: data.views } : prev
+          );
+        }
+      })
+      .catch(() => {});
+  }, [hasLiveArticle, currentArticle?.id]);
 
   useEffect(() => {
     if (lang === "mn") {
